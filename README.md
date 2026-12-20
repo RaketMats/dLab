@@ -1,4 +1,4 @@
-# DLab
+# dLab
 Addressing the Insight that Software Product Design and Development is Surprisingly Hard  
 
 ## tl;dr
@@ -43,6 +43,22 @@ See below and copy here, since this is a basic understanding...
 
 ## Insight: Software products need a definition
 In this context, the term 'Software Product' means any kind of application, script, embedded product or other type comprehensible. It can be a short script, or a large micro service cloud based web application, or a smaller desktop application or a hardware synthesizer. It is anything that is used to solve some kind of problem for a user, often/always involving some kind of business model, commercial or free or for personal use it will always cost something, money, time, effort, resources. The software part means that this product somehow involves development of software, in some kind of programming language and platform, including the work and effort of finding out what to do, plan this work and validate the result. 
+
+## Insight/Assumption: A kind of portal assumption - How do we picture what we want to achieve
+Det allra första är ju design..att förstå vad det är vi vill. Assumption here is that somehow we need to create a kind of target to aim towards. This is the foundation of all innovation and development work. The assumption is that this is both complex in different ways we need to represent, fucntionality, marketing, feasability, viability, usabiliey etc. And we also assume that this is not possible to fully know until we are ready, product shipped and put to use. We also assume htat these aspects need to be limited since we work with limited roles and budget and time, so we donw know all aspects, have not time or the money or resources. 
+### Problem: So how do we address this? this is the problem.
+I innovation kan det vara något vi tror någon behöver, i adnra fall är det mera givet, dthere is a gradual variation of how much to find out what is needed or understandning what a need is. Grejen är att lite beroende på vem som är med nlir det olika saker. Precos som bilden med gungan..arkitekter tycker de har en bred tillräcklig rtom bild genom zachman..mem det finns ju andra. En markndadansdvarig har en annan. Osv..ffa använ UX tycker de har en sann bild eller åtminstone att man måste börja med Users. Information architects tycker den har rätt bild osv.
+O sant man är alltod begränsad i vad man och har tid att fånga, me vi kan alltid informera, och men det behövs många olika perpsektiv, från många vyer o som påverkar o som ger en helhet o ffa, som vi sedan kan mäta mot att vi hittat rätt, men vi pausar detta utan börjar här med hur vi fångar bilden, fångar det vi skall göra. Detta är vår assumption, vi tror att vi måste ha en sådan gemensam bild för att börja arbeta. 
+Edgy är nog böst eller EDF. 
+### Problem
+Men sedan finns oerspektiv, användare o domän. Är nog inte alltid flrdtår vad som sägs med en Archimatemodell. Sysdev tänker i applikation. Almaden osv. visar på olika språk.
+So precos som Norra Ventralen behövs mpngs perspektov o för olika pers. 
+Sedan sött. Hur tar vi oss dit. Här är grejen design igen. Arkitektur tend to be ststisk. Vem bestämmer vad. Det är en aspelt. O vad den ville vet vi inte förrän vi är klara med produkten.
+Sådan är assumption..så vad behöver vi för stt ta oss dit bvi vill en produkt. Sedan hur flrvaltar vi men det är en annan sak att skriva om det det gör inte jag. Men jag lämnar över via tx v.modell som är sätt att göra.
+Onhär fimns absolutstt, patterns ffa som att ta ut framimgs el absvdesent elller 7 core.
+Här ngnstans börjar dlab arbetet att ta sig an som en lärande kommunitet som lär o provar tillsammans.
+### Can it look like this
+
 
 ## Insight: Software development work need to be done in a different way than project work and product planning, even in agile form probably
 ### Problem definition
