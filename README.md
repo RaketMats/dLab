@@ -72,6 +72,8 @@ The criterias for this is tbd. It can be assumed that the problem definition nee
 ## Insight: Software development tends to have too few roles
 ### The Problem Seem To Be
 Software teams seems to be staffed by developers, sometimes a lead developer and depending on organsational culture, UX/Service Desingers and/or architect roles. Then again organsational maturity, an established test organisation. The problem however seems to be that proejct and organisations does not always seem to have all these roles in pladce. And if, these roles have difficutlties working effectively togehter. Naturally it depneds on project and organisational size and scope of project, but even in large organisations these discrepancies tend to appear. 
+### The Problem seem to be
+This is because a problem need different persectives. It is not really about the roles, it is what the roles represent. Viability, feasability, usabiliy, this simple set of aspects already tells us there are different roles needed. Often the same person can represent more than one role.
 
 ### Could a solution look like this
 tbd
