@@ -25,10 +25,13 @@ Important to think of regardless is that these models can be about understanding
 Learning can be both about the problem and the solution. We learn more about the problem as we experiemnt with the solution, and vice versa. The problem is not fully understood until the product is ready and being used. Then we knew what the problem really was.  
 And, we need to understand that, from above, all people involved in devcelopment, users, customers, stakeholders, team members, have their own context and experience when 'comparing forms', which means that we must always make sure that a model, a prototype, even conversations are made with the one we are talking to, in mind; do they udnderstand, are we using their domain as context and terms, when we need to frame and use designer, architectural, software context and terms, how can we translate?  
 
-## Conclusion
-This is the same as problem/solution, or more elaborated in 'Ration Unified Process' or 'TOGAF'. Start with the problem, understand it and build a solution and then add quality to test.  
+## Comments and conversation
+This is the same as problem/solution, or more elaborated in 'Ration Unified Process' or 'TOGAF'. Start with the problem, understand it and build a solution and then add quality to test. There are a lot of different methods and tools for this. So find something that works.  
 Natually also this cycle starts with focus on the problem and then work gradually goes over to the solution and finally how to test it.  
 
+## What need to be designed and discovered here
+- One challenge is to manage the conversation between all people within a team, with different roles, from end users, to stakeholders, developers, project leaders and so on. The need to continously sharing 'the mimesis' and follow up on peoples different learning from their experience.
+- Another challenge is to manage all different aspects, the re-framings from a framework such as Edgy, or non functional aspects. With limited time, resources and budget.
 
 # Use templates and guides
 When doing the creative, the design work it is important to just not start doing something, but to have guidelines, instructions, something to follow, such as books, patterns, models, frameworks.  
