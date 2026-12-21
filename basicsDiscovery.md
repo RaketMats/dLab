@@ -24,8 +24,14 @@ Important to think of regardless is that these models can be about understanding
 Learning can be both about the problem and the solution. We learn more about the problem as we experiemnt with the solution, and vice versa. The problem is not fully understood until the product is ready and being used. Then we knew what the problem really was.  
 And, we need to understand that, from above, all people involved in devcelopment, users, customers, stakeholders, team members, have their own context and experience when 'comparing forms', which means that we must always make sure that a model, a prototype, even conversations are made with the one we are talking to, in mind; do they udnderstand, are we using their domain as context and terms, when we need to frame and use designer, architectural, software context and terms, how can we translate?  
 
+## Conclusion
+This is the same as problem/solution, or more elaborated in 'Ration Unified Process' or 'TOGAF'. Start with the problem, understand it and build a solution and then add quality to test.  
+Natually also this cycle starts with focus on the problem and then work gradually goes over to the solution and finally how to test it.  
+
 
 # Use templates and guides
+When doing the creative, the design work it is important to just not start doing something, but to have guidelines, instructions, something to follow, such as books, patterns, models, frameworks.  
+The other important thing is to keep these separate, not mixing the guides or templates with what we do, deliver, the deliverables and artefacts. We often miss that, and e.g. write a large document with all aspects in the Zachman framework, or take use an Archimate model to talk with end users, where is is better to take the concept and find terms, symbols, images, metaphors frome the end users domain.  
 The assumption of how to guide in our work is that we should use templates in various forms. It can be a design pattern, as is common in the software industry. Or something that worked before.  
 Or in the form of 'Analog Helpers'.  
 We use them to 'compare against' and 'identify where we are' and 'how to proceed.  
@@ -35,3 +41,4 @@ It also means that we need these patterns or templates for different purposes, d
 - 'the Digital Material' and Coaplien/Sundblad patterns, templates.
 - 'the Flipped' and 'Takt'. This means that we continously do the judgement, instead of at certain moments in time. Or we can do it once a day, or week.
 - Ready made templates and patterns, such as 'Archimate' or 'Edgy' for all different aspects a digital solution has.
+- 'the Indigo' which is a tool for helping with phronesis or practicakl knowledge, and in essence is th same as the basic creative process above.
