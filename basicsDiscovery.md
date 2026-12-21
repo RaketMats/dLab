@@ -36,6 +36,7 @@ Natually also this cycle starts with focus on the problem and then work graduall
 # Use templates and guides
 When doing the creative, the design work it is important to just not start doing something, but to have guidelines, instructions, something to follow, such as books, patterns, models, frameworks.  
 The other important thing is to keep these separate, not mixing the guides or templates with what we do, deliver, the deliverables and artefacts. We often miss that, and e.g. write a large document with all aspects in the Zachman framework, or take use an Archimate model to talk with end users, where is is better to take the concept and find terms, symbols, images, metaphors frome the end users domain.  
+Or, we have some kind of method or template, e.g. following a certain proprietary design process or filling in a proprietary design specification. In these cases we must have something to guide us when the specific documents or ways of working might be cargo cult or just too heavy so we risk losing the trees for the forest.  
 The assumption of how to guide in our work is that we should use templates in various forms. It can be a design pattern, as is common in the software industry. Or something that worked before.  
 Or in the form of 'Analog Helpers'.  
 We use them to 'compare against' and 'identify where we are' and 'how to proceed.  
