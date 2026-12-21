@@ -53,12 +53,12 @@ Edgy är nog böst eller EDF.
 ### Problem
 Men sedan finns oerspektiv, användare o domän. Är nog inte alltid flrdtår vad som sägs med en Archimatemodell. Sysdev tänker i applikation. Almaden osv. visar på olika språk.
 So precos som Norra Ventralen behövs mpngs perspektov o för olika pers. 
-Sedan sött. Hur tar vi oss dit. Här är grejen design igen. Arkitektur tend to be ststisk. Vem bestämmer vad. Det är en aspelt. O vad den ville vet vi inte förrän vi är klara med produkten.
+Sedan sätt. Hur tar vi oss dit. Här är grejen design igen. Arkitektur tend to be ststisk. Vem bestämmer vad. Det är en aspelt. O vad den ville vet vi inte förrän vi är klara med produkten.
 Sådan är assumption..så vad behöver vi för stt ta oss dit bvi vill en produkt. Sedan hur flrvaltar vi men det är en annan sak att skriva om det det gör inte jag. Men jag lämnar över via tx v.modell som är sätt att göra.
 Onhär fimns absolutstt, patterns ffa som att ta ut framimgs el absvdesent elller 7 core.
 Här ngnstans börjar dlab arbetet att ta sig an som en lärande kommunitet som lär o provar tillsammans.
 ### Can it look like this
-
+The basic design cycle 'An insight om something missing' - 'A suggestion about a form that solves what is missing' - 'Build, reflect and update the insight about what is missing, and reflect on whether what is built solves what is missing'. Note that this means that this is a recursive and holographic process, i.e. it is equally important to reflect and learn about how the problem is presented, if everyone involved udnerstands and agree, or reflect on how the form that shall solve is presented, does everyeone understand this etc. 
 
 ## Insight: Software development work need to be done in a different way than project work and product planning, even in agile form probably
 ### Problem definition
