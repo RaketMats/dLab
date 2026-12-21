@@ -1,5 +1,5 @@
 # The basic methods discovery
-These are assumptions around the basic methods for developing digital products. It is discovered in the same way as all other assumptions.
+These are assumptions around the basic methods for developing digital products. It is discovered in the same way as all other assumptions.  
 
 # The creative process
 ## I We lack something, there is a gap between in the world as how we want it and how it really is.  
@@ -47,3 +47,6 @@ It also means that we need these patterns or templates for different purposes, d
 - 'the Flipped' and 'Takt'. This means that we continously do the judgement, instead of at certain moments in time. Or we can do it once a day, or week.
 - Ready made templates and patterns, such as 'Archimate' or 'Edgy' for all different aspects a digital solution has.
 - 'the Indigo' which is a tool for helping with phronesis or practicakl knowledge, and in essence is th same as the basic creative process above.
+
+## Problem assumption
+One of the most important things with having these type of guides and patterns and templates, is to give freedom to creativity, to building things. The helpers described here, can be seen as guardrails, so that we dont forget the different aspects, the framings to look from, the phases in learning such as making sure that all people in the team are kept in the loop. 
