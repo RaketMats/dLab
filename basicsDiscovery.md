@@ -3,7 +3,8 @@ These are assumptions around the basic methods for developing digital products. 
 
 # The creative process
 ## I We lack something, there is a gap between in the world as how we want it and how it really is.  
-Ancient greek philosophy called this 'steresis'  
+Ancient greek philosophy called this 'steresis'. This can be just a small improvement in a GUI, a feature that we miss, or that we need to replace a system due to license or other causes.  
+It might therefore be more or less unknown, more or less understood. This is described further in the next steps, but we immediatly tend to form an image, an understanding of what this that is missing, really is and this is crucial since we start the learning process by that, which is all what creativity and design seems to be about.  
 
 ## II We come up with an idea about how the world shall be and thus an idea about the part that is missing.  
 Ancient greeks did this through mimesis, some kind of replica of the world and what was lacking, i.e. the problem or need, in text, as a model or by other means.  
