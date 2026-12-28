@@ -1,4 +1,9 @@
-# objectLabs: conversation summary
+# About
+This is a test application for understanding and learning about 'the digitla materil', i.e. objects, for digital product development.  
+
+# objectLabs: conversation summary from Claude
+
+
 
 Date: 2026-12-28
 
