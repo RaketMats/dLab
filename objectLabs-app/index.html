@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>objectLabs</title>
+<link href="vendor/bootstrap.min.css" rel="stylesheet">
+<style>
+  textarea.editor { font-family: ui-monospace, monospace; font-size: .85rem; height: 70vh; white-space: pre; }
+  .uml { min-width: 14rem; }
+  .uml .card-header { font-weight: 600; text-align: center; background: #e7f1ff; }
+  .uml ul { list-style: none; padding: 0; margin: 0; font-family: ui-monospace, monospace; font-size: .8rem; }
+  .obj .card-header { text-align: center; text-decoration: underline; background: #e8f5e9; font-weight: 600; }
+  .obj.touched { box-shadow: 0 0 0 .2rem rgba(25,135,84,.45); }
+  svg text { fill: #212529; }
+  .bx-class { fill: #eef5ff; stroke: #0d6efd; stroke-width: 1.5; }
+  .bx-class.hl { fill: #dff5e6; stroke: #198754; stroke-width: 3; }
+  .bx-obj { fill: #eef9f0; stroke: #198754; stroke-width: 1.5; }
+  .bx-role { fill: #f3ecff; stroke: #6f42c1; stroke-width: 2; }
+  .bx-uc { fill: #fff3cd; stroke: #b58105; stroke-width: 2; }
+  .log { font-family: ui-monospace, monospace; font-size: .8rem; max-height: 55vh; overflow: auto; }
+  .log .warn { color: #b02a37; }
+  .log .head { font-weight: 700; margin-top: .5rem; }
+  .log .msg  { color: #0a58ca; }
+  .log .role { color: #6f42c1; }
+</style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark mb-3">
+  <div class="container-fluid gap-2">
+    <span class="navbar-brand mb-0 h1">objectLabs</span>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <select id="files" class="form-select form-select-sm" style="width:16rem"></select>
+      <button class="btn btn-sm btn-outline-light" id="btnLoad">Open</button>
+      <input id="fname" class="form-control form-control-sm" style="width:14rem" placeholder="file name, e.g. mymodel.md">
+      <button class="btn btn-sm btn-success" id="btnSave">Save model</button>
+      <button class="btn btn-sm btn-outline-success" id="btnSaveObj">Save objects (.json)</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div id="status" class="alert alert-secondary py-1 small">Starting…</div>
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <h2 class="h6">Model (Markdown)</h2>
+      <textarea id="editor" class="form-control editor" spellcheck="false"></textarea>
+      <div class="form-text">
+        <code>### Name</code> under <code>## Classes</code> is a class. Lines starting with <code>-</code>:
+        <code>attr: type = default</code>, <code>method()</code>, <code>-&gt; Other : label</code> (relation).<br>
+        Use cases (<code>## Use cases</code>) have steps:
+        <code>new x:Class</code>, <code>x.attr = value</code>, <code>a -&gt; b.method</code>.
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabClasses">Classes (what the system is)</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRun">Use cases and objects (what lives)</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabClasses">
+          <p id="intro" class="text-muted"></p>
+          <div id="classes" class="overflow-auto bg-white border rounded"></div>
+          <p class="form-text">Green classes are the ones the last use case instantiated or used.</p>
+          <h2 class="h6 mt-3">Roles <span class="text-muted fw-normal">(DCI: what an object can be asked to do in a use case)</span></h2>
+          <div id="roles" class="d-flex flex-wrap gap-3"></div>
+          <div id="problems" class="mt-3"></div>
+        </div>
+        <div class="tab-pane fade" id="tabRun">
+          <div class="row g-3">
+            <div class="col-xl-3">
+              <h2 class="h6">Use cases <span class="text-muted fw-normal">(every activity starts here)</span></h2>
+              <div id="usecases" class="list-group mb-2"></div>
+              <button class="btn btn-sm btn-outline-secondary" id="btnReset">Remove all objects</button>
+            </div>
+            <div class="col-xl-9">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="h6 mb-0">Collaboration</h2>
+                <select id="runSel" class="form-select form-select-sm w-auto"></select>
+              </div>
+              <div id="collab" class="overflow-auto bg-white border rounded mb-3"></div>
+              <div class="row g-3">
+                <div class="col-md-7">
+                  <h2 class="h6">Objects <span id="objCount" class="badge text-bg-success">0</span></h2>
+                  <div id="objects" class="d-flex flex-wrap gap-3"></div>
+                </div>
+                <div class="col-md-5">
+                  <h2 class="h6">Log</h2>
+                  <div id="log" class="log border rounded bg-white p-2"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let model = { title: '', intro: '', classes: [], useCases: [], problems: [] };
+let objects = {};     // var name -> { name, cls, attrs }
+let logLines = [];    // { kind: 'head'|'ok'|'msg'|'warn', text }
+let touched = new Set();
+
+// ---------- parsing the Markdown model ----------
+function parseModel(text) {
+  const m = { title: '', intro: '', classes: [], roles: [], useCases: [], problems: [] };
+  let section = null, cur = null;
+  const lines = text.split(/\r?\n/);
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    const where = 'line ' + (i + 1);
+    if (!line) return;
+    let r;
+    if ((r = line.match(/^#\s+(.*)/)) && !line.startsWith('##')) { m.title = r[1]; return; }
+    if ((r = line.match(/^##\s+(.*)/)) && !line.startsWith('###')) {
+      const s = r[1].toLowerCase();
+      section = s.startsWith('class') ? 'classes' : s.startsWith('role') ? 'roles' : s.startsWith('use') ? 'useCases' : null;
+      cur = null; return;
+    }
+    if ((r = line.match(/^###\s+(.*)/))) {
+      if (section === 'classes') { cur = { name: r[1].trim(), description: '', attrs: [], methods: [], rels: [] }; m.classes.push(cur); }
+      else if (section === 'roles') { cur = { name: r[1].trim(), description: '', methods: [] }; m.roles.push(cur); }
+      else if (section === 'useCases') { cur = { name: r[1].trim(), description: '', steps: [] }; m.useCases.push(cur); }
+      else m.problems.push(where + ': heading outside Classes / Use cases');
+      return;
+    }
+    if (line.startsWith('- ')) {
+      const item = line.slice(2).trim();
+      if (!cur) { m.problems.push(where + ': list item outside a class or use case'); return; }
+      if (section === 'useCases') { cur.steps.push(item); return; }
+      if (section === 'roles') {
+        if ((r = item.match(/^(\w+)\s*\(\s*\)$/))) cur.methods.push(r[1]);
+        else m.problems.push(where + ': a role contract lists methods like  - add()  but not "' + item + '"');
+        return;
+      }
+      if ((r = item.match(/^->\s*(\w+)\s*(?::\s*(.*))?$/))) cur.rels.push({ to: r[1], label: r[2] || '' });
+      else if ((r = item.match(/^(\w+)\s*\(\s*\)$/))) cur.methods.push(r[1]);
+      else if ((r = item.match(/^(\w+)\s*:\s*(\w+)(?:\s*=\s*(.*))?$/))) cur.attrs.push({ name: r[1], type: r[2], def: r[3] === undefined ? undefined : unq(r[3]) });
+      else m.problems.push(where + ': cannot read "' + item + '"');
+      return;
+    }
+    if (cur) cur.description += (cur.description ? ' ' : '') + line;
+    else if (!section) m.intro += (m.intro ? ' ' : '') + line;
+  });
+  // check relations point at known classes
+  const names = new Set(m.classes.map(c => c.name));
+  m.classes.forEach(c => c.rels.forEach(rl => { if (!names.has(rl.to)) m.problems.push(c.name + ' has a relation to unknown class ' + rl.to); }));
+  m.roles.forEach(r => { if (names.has(r.name)) m.problems.push('The role ' + r.name + ' has the same name as a class; give it another name'); });
+  return m;
+}
+const unq = s => { s = s.trim(); return /^".*"$/.test(s) ? s.slice(1, -1) : s; };
+const classOf = n => model.classes.find(c => c.name === n);
+const roleOf = n => model.roles.find(r => r.name === n);
+
+// ---------- running use cases ----------
+let runs = [];        // { uc, created:[], used:[], msgs:[{from,to,meth}] }
+let shownRun = -1;
+let PFX = 'c';
+function resetState() { objects = {}; logLines = []; touched = new Set(); runs = []; shownRun = -1; }
+function log(kind, text) { logLines.push({ kind, text }); }
+function runUseCase(idx) {
+  const uc = model.useCases[idx];
+  touched = new Set();
+  const casts = {};
+  const run = { uc: uc.name, created: [], used: [], msgs: [], casts };
+  const use = v => { if (!run.created.includes(v) && !run.used.includes(v)) run.used.push(v); };
+  log('head', '▶ ' + uc.name);
+  uc.steps.forEach(step => {
+    let r;
+    if ((r = step.match(/^cast\s+(\w+)\s*=\s*(\w+)$/))) {
+      const [, rn, v] = r, ro = roleOf(rn), o = objects[v];
+      if (!ro) return log('warn', `cast ${rn}: there is no role ${rn} in the model (see ## Roles)`);
+      if (!o) return log('warn', `cast ${rn} = ${v}: there is no object ${v}`);
+      const missing = ro.methods.filter(mm => !classOf(o.cls).methods.includes(mm));
+      if (missing.length) log('warn', `${v} : ${o.cls} cannot play ${rn}: it lacks ${missing.map(x => x + '()').join(', ')} (the role contract)`);
+      if (casts[rn] && casts[rn] !== v) log('warn', `${rn} was played by ${casts[rn]}, now it is ${v}`);
+      casts[rn] = v; touched.add(v); use(v);
+      log('role', `cast  ${v} : ${o.cls}  plays  ${rn}`);
+    } else if ((r = step.match(/^new\s+(\w+)\s*:\s*(\w+)$/))) {
+      const [, v, cn] = r, c = classOf(cn);
+      if (!c) return log('warn', `new ${v}: there is no class ${cn} in the domain`);
+      if (objects[v]) log('warn', `${v} already exists, it is replaced`);
+      const attrs = {};
+      c.attrs.forEach(a => { attrs[a.name] = a.def === undefined ? '' : a.def; });
+      objects[v] = { name: v, cls: cn, attrs, origin: uc.name };
+      if (!run.created.includes(v)) run.created.push(v);
+      run.used = run.used.filter(x => x !== v);
+      touched.add(v);
+      log('ok', `instantiate  ${v} : ${cn}`);
+    } else if ((r = step.match(/^(\w+)\.(\w+)\s*=\s*(.*)$/))) {
+      const [, v, a, val] = r, o = objects[v];
+      if (!o) return log('warn', `${v}.${a}: there is no object ${v} (create it with "new ${v}:Class")`);
+      if (!classOf(o.cls).attrs.some(x => x.name === a)) {
+        log('warn', `${v}.${a}: class ${o.cls} has no attribute "${a}" (set anyway)`);
+      }
+      o.attrs[a] = unq(val); touched.add(v); use(v);
+      log('ok', `${v}.${a} = ${unq(val)}`);
+    } else if ((r = step.match(/^(\w+)\s*->\s*(\w+)\.(\w+)(?:\(\))?$/))) {
+      const [, fromN, toN, meth] = r, from = casts[fromN] || fromN, to = casts[toN] || toN, a = objects[from], b = objects[to];
+      if (!a) return log('warn', `${fromN} -> ${toN}.${meth}: there is no object or role ${fromN}`);
+      if (!b) return log('warn', `${fromN} -> ${toN}.${meth}: there is no object or role ${toN}`);
+      touched.add(from); touched.add(to); use(from); use(to);
+      run.msgs.push({ from, to, meth, fromRole: casts[fromN] ? fromN : '', toRole: casts[toN] ? toN : '' });
+      if (casts[toN] && roleOf(toN) && !roleOf(toN).methods.includes(meth)) log('warn', `${meth}() is not in the contract of role ${toN}; a role is only asked for what its contract lists`);
+      if (!classOf(b.cls).methods.includes(meth)) log('warn', `${b.cls} has no method ${meth}()`);
+      const ca = classOf(a.cls);
+      if (a.cls !== b.cls && !ca.rels.some(rl => rl.to === b.cls)) log('warn', `${a.cls} has no relation to ${b.cls} in the domain, yet it sends a message`);
+      log('msg', `${fromN}${casts[fromN] ? ' (' + from + ')' : ':' + a.cls}  →  ${toN}${casts[toN] ? ' (' + to + ')' : ':' + b.cls}.${meth}()`);
+    } else {
+      log('warn', 'cannot understand step: ' + step);
+    }
+  });
+  runs.push(run); shownRun = runs.length - 1;
+  render();
+}
+
+// ---------- svg helpers ----------
+const CW = 7.3, LH = 16, HH = 26;
+function measure(title, sections) {
+  const lens = [title.length, ...sections.flat().map(t => t.length)];
+  return { w: Math.max(150, Math.ceil(Math.max(...lens) * CW + 24)),
+           h: HH + sections.reduce((a, sec) => a + sec.length * LH + 8, 0) + 2 };
+}
+function boxSvg(b, title, sections, cls, underline) {
+  const x = b.cx - b.w / 2, y = b.cy - b.h / 2;
+  let t = `<rect class="${cls}" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="5"/>`;
+  t += `<text x="${b.cx}" y="${y + 17}" text-anchor="middle" font-weight="600" font-size="13"${underline ? ' text-decoration="underline"' : ''}>${esc(title)}</text>`;
+  let yy = y + HH;
+  sections.forEach(sec => {
+    t += `<line x1="${x}" x2="${x + b.w}" y1="${yy}" y2="${yy}" stroke="#555"/>`;
+    sec.forEach((line, i) => { t += `<text x="${x + 10}" y="${yy + 14 + i * LH}" font-family="monospace" font-size="12">${esc(line)}</text>`; });
+    yy += sec.length * LH + 8;
+  });
+  return t;
+}
+const COLORS = { blue: '#0d6efd', green: '#198754', gray: '#6c757d', purple: '#6f42c1', dark: '#212529' };
+function lbl(x, y, text, col) {
+  return text ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="600" fill="${col}" style="fill:${col}" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(text)}</text>` : '';
+}
+function arrow(e) {
+  const a = e.a, b = e.b, col = COLORS[e.m];
+  const extra = (e.dash ? ` stroke-dasharray="${e.dash}"` : '') + ` marker-end="url(#ah-${PFX}-${e.m})"`;
+  if (a === b) {
+    const x1 = a.cx + 10, y1 = a.cy - a.h / 2;
+    return { line: `<path d="M${x1} ${y1} c0 -38 52 -38 52 0" fill="none" stroke="${col}" stroke-width="1.6"${extra}/>`,
+             label: lbl(x1 + 26, y1 - 32, e.label, col) };
+  }
+  const dx = b.cx - a.cx, dy = b.cy - a.cy, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+  const clip = (r, sg) => {
+    const tx = ux ? (r.w / 2 + 3) / Math.abs(ux) : Infinity, ty = uy ? (r.h / 2 + 3) / Math.abs(uy) : Infinity;
+    const t = Math.min(tx, ty); return [r.cx + sg * ux * t, r.cy + sg * uy * t];
+  };
+  const [x1, y1] = clip(a, 1), [x2, y2] = clip(b, -1), o = e.off || 0;
+  const X1 = x1 + px * o, Y1 = y1 + py * o, X2 = x2 + px * o, Y2 = y2 + py * o;
+  return { line: `<line x1="${X1}" y1="${Y1}" x2="${X2}" y2="${Y2}" stroke="${col}" stroke-width="1.6"${extra}/>`,
+           label: lbl(X1 + (X2 - X1) * (len > 220 ? 0.2 : 0.5), Y1 + (Y2 - Y1) * (len > 220 ? 0.2 : 0.5) - 3, e.label, col) };
+}
+function edgesSvg(edges) {
+  const key = e => [e.a.id, e.b.id].sort().join('|'), cnt = {}, idx = {};
+  edges.forEach(e => cnt[key(e)] = (cnt[key(e)] || 0) + 1);
+  let lines = '', labels = '';
+  edges.forEach(e => {
+    const k = key(e); idx[k] = idx[k] || 0;
+    e.off = (idx[k] - (cnt[k] - 1) / 2) * 20 * (e.a.id > e.b.id ? -1 : 1); idx[k]++;
+    const r = arrow(e); lines += r.line; labels += r.label;
+  });
+  return { lines, labels };
+}
+function svgWrap(W, H, inner) {
+  const defs = Object.entries(COLORS).map(([n, c]) =>
+    `<marker id="ah-${PFX}-${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;display:block;margin:auto"><defs>${defs}</defs>${inner}</svg>`;
+}
+// place items in a grid: sets cx, cy; returns [W, H]
+function gridLayout(items, perRow, gx, gy, margin, top) {
+  const rowsN = Math.ceil(items.length / perRow), rows = [];
+  for (let r = 0; r < rowsN; r++) rows.push(items.slice(r * perRow, (r + 1) * perRow));
+  const rw = rows.map(r => r.reduce((a, it) => a + it.w, 0) + gx * (r.length - 1));
+  const W = Math.max(...rw) + 2 * margin;
+  let y = top;
+  rows.forEach((r, i) => {
+    const rh = Math.max(...r.map(it => it.h));
+    let x = (W - rw[i]) / 2;
+    r.forEach(it => { it.cx = x + it.w / 2; it.cy = y + rh / 2; x += it.w + gx; });
+    y += rh + gy;
+  });
+  return [W, y - gy + margin];
+}
+
+// ---------- the two diagrams ----------
+function classDiagram() {
+  const cs = model.classes;
+  if (!cs.length) return '<em class="p-2 d-block">No classes yet.</em>';
+  PFX = 'c';
+  const hl = new Set(), run = runs[shownRun];
+  if (run) [...run.created, ...run.used].forEach(v => objects[v] && hl.add(objects[v].cls));
+  const items = cs.map(c => {
+    const secs = [c.attrs.map(a => a.name + ': ' + a.type + (a.def !== undefined ? ' = ' + a.def : '')), c.methods.map(m => m + '()')];
+    return { id: c.name, c, secs, ...measure(c.name, secs) };
+  });
+  const perRow = Math.min(3, Math.ceil(Math.sqrt(items.length)));
+  const [W, H] = gridLayout(items, perRow, 130, 90, 30, 30);
+  const by = Object.fromEntries(items.map(it => [it.id, it]));
+  const edges = [];
+  items.forEach(it => it.c.rels.forEach(rl => { if (by[rl.to]) edges.push({ a: it, b: by[rl.to], label: rl.label, m: 'blue' }); }));
+  const { lines, labels } = edgesSvg(edges);
+  const boxes = items.map(it => boxSvg(it, it.c.name, it.secs, 'bx-class' + (hl.has(it.id) ? ' hl' : ''), false)).join('');
+  return svgWrap(W, H, lines + boxes + labels);
+}
+function collabDiagram() {
+  const run = runs[shownRun];
+  if (!run) return '<em class="p-2 d-block">Run a use case. It is the origin: it creates the objects and starts the messages you see here.</em>';
+  PFX = 'r';
+  const ids = [...run.created, ...run.used].filter(v => objects[v]);
+  const items = ids.map(v => {
+    const o = objects[v], secs = [Object.entries(o.attrs).map(([k, val]) => k + ' = ' + val)];
+    const rl = Object.keys(run.casts || {}).filter(k => run.casts[k] === v);
+    if (rl.length) secs.unshift(rl.map(x => '\u00ab' + x + '\u00bb'));
+    return { id: v, o, secs, rl, ...measure(v + ' : ' + o.cls, secs) };
+  });
+  const ucTitle = '▶ ' + run.uc, uc = { id: '\u0000uc', w: Math.max(220, ucTitle.length * 8 + 40), h: 44 };
+  const [W0, H] = gridLayout(items, 3, 90, 130, 30, 30 + uc.h + 110);
+  const W = Math.max(W0, uc.w + 60);
+  const shift = (W - W0) / 2; items.forEach(it => it.cx += shift);
+  uc.cx = W / 2; uc.cy = 30 + uc.h / 2;
+  const by = Object.fromEntries(items.map(it => [it.id, it]));
+  const edges = [];
+  items.forEach(it => edges.push(run.created.includes(it.id)
+    ? { a: uc, b: it, label: 'creates', m: 'green', dash: '6 4' }
+    : { a: uc, b: it, label: 'uses', m: 'gray', dash: '2 4' }));
+  run.msgs.forEach((m, i) => { if (by[m.from] && by[m.to]) edges.push({ a: by[m.from], b: by[m.to], label: (i + 1) + ': ' + m.meth + '()', m: m.fromRole || m.toRole ? 'purple' : 'dark' }); });
+  const { lines, labels } = edgesSvg(edges);
+  let boxes = items.map(it => boxSvg(it, it.id + ' : ' + it.o.cls, it.secs, it.rl.length ? 'bx-role' : 'bx-obj', true)).join('');
+  boxes += `<rect class="bx-uc" x="${uc.cx - uc.w / 2}" y="${uc.cy - uc.h / 2}" width="${uc.w}" height="${uc.h}" rx="22"/>` +
+           `<text x="${uc.cx}" y="${uc.cy + 5}" text-anchor="middle" font-weight="700" font-size="14">${esc(ucTitle)}</text>`;
+  return svgWrap(W, H, lines + boxes + labels);
+}
+
+// ---------- drawing ----------
+function render() {
+  $('intro').textContent = (model.title ? model.title + ' – ' : '') + model.intro;
+  $('classes').innerHTML = classDiagram();
+  $('roles').innerHTML = model.roles.map(r => `
+    <div class="card obj uml shadow-sm"><div class="card-header" style="background:#f3ecff">\u00ab${esc(r.name)}\u00bb</div>
+    <div class="card-body p-2"><div class="small text-muted">${esc(r.description)}</div>
+    <div class="small mt-1">contract:</div><ul>${r.methods.map(x => `<li>${esc(x)}()</li>`).join('') || '<li class="text-muted">(empty)</li>'}</ul></div></div>`).join('')
+    || '<em class="small">No roles in this model. Add a "## Roles" section to use DCI.</em>';
+  $('problems').innerHTML = model.problems.length
+    ? '<div class="alert alert-warning small"><strong>Notes on the model text:</strong><ul class="mb-0">' + model.problems.map(p => `<li>${esc(p)}</li>`).join('') + '</ul></div>' : '';
+  $('usecases').innerHTML = model.useCases.map((u, i) => `
+    <button class="list-group-item list-group-item-action" data-uc="${i}">
+      <strong>▶ ${esc(u.name)}</strong><br><span class="small text-muted">${esc(u.description)}</span></button>`).join('') || '<em>No use cases yet.</em>';
+  $('runSel').innerHTML = runs.map((r, i) => `<option value="${i}"${i === shownRun ? ' selected' : ''}>${i + 1}. ${esc(r.uc)}</option>`).join('') || '<option>(no runs yet)</option>';
+  $('collab').innerHTML = collabDiagram();
+  const objs = Object.values(objects);
+  $('objCount').textContent = objs.length;
+  $('objects').innerHTML = objs.map(o => `
+    <div class="card obj uml shadow-sm ${touched.has(o.name) ? 'touched' : ''}"><div class="card-header">${esc(o.name)} : ${esc(o.cls)}</div>
+    <div class="card-body p-2"><ul>${Object.entries(o.attrs).map(([k, v]) => `<li>${esc(k)} = ${esc(v)}</li>`).join('') || '<li class="text-muted">(no attributes)</li>'}</ul>
+    ${o.origin ? `<div class="small text-muted border-top mt-1 pt-1">created by: ▶ ${esc(o.origin)}</div>` : ''}</div></div>`).join('')
+    || '<em>No objects yet. Run a use case: this is where classes become objects.</em>';
+  const L = $('log');
+  L.innerHTML = logLines.map(l => `<div class="${l.kind}">${l.kind === 'warn' ? '⚠ ' : ''}${esc(l.text)}</div>`).join('') || '<em>Nothing has run.</em>';
+  L.scrollTop = L.scrollHeight;
+}
+function reparse() { model = parseModel($('editor').value); render(); }
+
+// ---------- files (via server.py) ----------
+function status(msg, kind = 'secondary') { const s = $('status'); s.className = 'alert py-1 small alert-' + kind; s.textContent = msg; }
+async function listFiles(select) {
+  const names = await (await fetch('/api/files')).json();
+  $('files').innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('');
+  if (select && names.includes(select)) $('files').value = select;
+}
+async function openFile(name) {
+  const res = await fetch('/api/file?name=' + encodeURIComponent(name));
+  if (!res.ok) return status('Could not open ' + name + ': ' + await res.text(), 'danger');
+  const text = await res.text();
+  if (name.endsWith('.json')) {
+    const d = JSON.parse(text);
+    resetState(); (d.objects || []).forEach(o => objects[o.name] = o);
+    logLines = d.log || []; runs = d.runs || []; shownRun = runs.length - 1;
+    render(); status('Opened objects from ' + name, 'success');
+  } else {
+    $('editor').value = text; $('fname').value = name; resetState();
+    reparse(); status('Opened model ' + name, 'success');
+  }
+}
+async function putFile(name, text) {
+  const res = await fetch('/api/file?name=' + encodeURIComponent(name), { method: 'PUT', body: text });
+  if (!res.ok) { status('Could not save: ' + await res.text(), 'danger'); return false; }
+  await listFiles(name); return true;
+}
+$('btnLoad').onclick = () => $('files').value && openFile($('files').value);
+$('btnSave').onclick = async () => {
+  const name = $('fname').value.trim();
+  if (!/\.md$/.test(name)) return status('Give the model a file name ending in .md', 'warning');
+  if (await putFile(name, $('editor').value)) status('Saved ' + name, 'success');
+};
+$('btnSaveObj').onclick = async () => {
+  const base = ($('fname').value.trim() || 'model.md').replace(/\.md$/, '');
+  const name = base + '.objects.json';
+  const data = JSON.stringify({ model: model.title, saved: new Date().toISOString(), objects: Object.values(objects), runs, log: logLines }, null, 2);
+  if (await putFile(name, data)) status('Saved ' + name, 'success');
+};
+$('btnReset').onclick = () => { resetState(); render(); };
+$('runSel').onchange = e => { shownRun = +e.target.value; render(); };
+$('usecases').onclick = e => { const b = e.target.closest('[data-uc]'); if (b) runUseCase(+b.dataset.uc); };
+$('editor').addEventListener('input', reparse);
+
+(async function start() {
+  try {
+    await listFiles();
+    const first = [...$('files').options].map(o => o.value).find(n => n.endsWith('.md'));
+    if (first) { $('files').value = first; await openFile(first); }
+    else { status('No .md file in the folder yet. Write a model and save it.', 'info'); render(); }
+  } catch (e) {
+    status(location.protocol === 'file:'
+      ? 'This page was opened as a file. Start the server (python3 server.py) and open http://127.0.0.1:8765 in the browser instead.'
+      : 'Cannot reach server.py. Start it with: python3 server.py (then reload this page).', 'danger'); render();
+  }
+})();
+</script>
+</body>
+</html>
