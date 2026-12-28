@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Metadata Studio — DCI &amp; Local Catalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
+      background-size: 20px 20px;
+    }
+
+    .node-clickable {
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    .node-clickable:hover {
+      filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -18; }
+    }
+    .active-flow-line {
+      stroke-dasharray: 6 3;
+      animation: dashFlow 0.7s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Hidden Directory Picker Fallback for Browsers/Sandboxes without showDirectoryPicker -->
+  <input id="fallback-dir-input" type="file" webkitdirectory directory multiple class="hidden" onchange="handleFallbackDirectory(event)" />
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-300 bg-indigo-100 font-mono text-xs font-bold text-indigo-900">
+          META
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              Document Metadata Studio — DCI &amp; Local Catalog
+            </h1>
+            <span class="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
+              USE CASE → SCHEMA → HANDLER → LOCAL FILES
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Visualizing metadata information structures, tagging rules, and an interactive local document catalog driven by <code class="rounded bg-slate-100 px-1 font-mono">metadata-config.json</code>
+          </p>
+        </div>
+      </div>
+
+      <!-- Directory Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 font-mono text-xs text-slate-700">
+          <span id="catalog-dot" class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+          <span id="catalog-label">Demo Catalog (In-Memory)</span>
+        </div>
+
+        <button type="button" onclick="openLocalCatalog()" class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-700 bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+          <span>📁</span>
+          <span>Open Local Folder</span>
+        </button>
+
+        <button type="button" onclick="refreshCatalog()" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+          <span>🔄</span>
+          <span>Refresh Catalog</span>
+        </button>
+
+        <button type="button" onclick="toggleJsonConfigDrawer()" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+          <span>{ }</span>
+          <span>metadata-config.json</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="mx-auto hidden max-w-[1440px] px-4 pt-3 sm:px-6">
+    <div class="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-medium text-indigo-900 shadow-sm">
+      <span id="toast-text"></span>
+      <button type="button" onclick="hideToast()" class="ml-4 font-bold text-indigo-700 hover:text-indigo-950">✕</button>
+    </div>
+  </div>
+
+  <!-- Collapsible JSON Metadata Configuration Editor -->
+  <section id="json-config-drawer" class="mx-auto hidden max-w-[1440px] px-4 pt-4 sm:px-6">
+    <div class="rounded-2xl border border-slate-300 bg-slate-900 p-4 text-slate-100 shadow-md">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs font-bold text-amber-400">metadata-config.json (Active Schema &amp; Key/Value Definitions)</span>
+          <p class="text-[11px] text-slate-400">Edit the JSON keys, default values, and rules below, then click Apply to update the Metadata Editor and DCI Handler.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="applyJsonConfigFromEditor()" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-xs font-semibold text-white hover:bg-emerald-700">
+            ✓ Apply Config
+          </button>
+          <button type="button" onclick="downloadJsonConfig()" class="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 font-mono text-xs font-semibold text-slate-200 hover:bg-slate-700">
+            ⬇ Download JSON
+          </button>
+          <button type="button" onclick="toggleJsonConfigDrawer()" class="rounded-lg px-2 py-1 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+      <textarea id="json-config-textarea" rows="8" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-emerald-300 focus:border-indigo-400 focus:outline-none"></textarea>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
+
+    <!-- =================================================================== -->
+    <!-- PART 1: CONCEPTUAL DCI & USE CASE VISUALIZATION                     -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Left 8 Cols: 4-Tier SVG Diagram -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Conceptual Model</span>
+            <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">Synchronized with Selected File</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="pulseHandlerFlow()" class="rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-800 transition hover:bg-emerald-100">
+              ▶ Animate Metadata Flow
+            </button>
+          </div>
+        </div>
+
+        <svg id="meta-dci-svg" viewBox="0 0 940 650" class="h-auto w-full select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="hollow-triangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+              <path d="M 1 1 L 11 6 L 1 11 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" />
+            </marker>
+            <marker id="solid-arrow-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 Z" fill="#4338CA" />
+            </marker>
+            <marker id="solid-arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 Z" fill="#059669" />
+            </marker>
+          </defs>
+
+          <rect x="0" y="0" width="940" height="650" rx="12" fill="#FAFCFF" />
+
+          <!-- TIER 0: USER & USE CASE -->
+          <g class="node-clickable" onclick="inspectNode('useCase')">
+            <rect x="20" y="14" width="900" height="106" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5" />
+            <text x="36" y="34" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#065F46">
+              TIER 0 · USER &amp; USE CASE
+            </text>
+
+            <!-- Stick Figure Actor: User / Records Officer -->
+            <g transform="translate(86, 44)">
+              <circle cx="20" cy="10" r="8" fill="#FFFFFF" stroke="#065F46" stroke-width="2" />
+              <line x1="20" y1="18" x2="20" y2="38" stroke="#065F46" stroke-width="2" />
+              <line x1="6" y1="26" x2="34" y2="26" stroke="#065F46" stroke-width="2" />
+              <line x1="20" y1="38" x2="8" y2="54" stroke="#065F46" stroke-width="2" />
+              <line x1="20" y1="38" x2="32" y2="54" stroke="#065F46" stroke-width="2" />
+              <text x="20" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#064E3B">
+                User
+              </text>
+            </g>
+
+            <line x1="126" y1="74" x2="210" y2="74" stroke="#065F46" stroke-width="2" />
+            <text x="168" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600" fill="#047857">
+              enacts
+            </text>
+
+            <ellipse cx="386" cy="74" rx="170" ry="33" fill="#FFFFFF" stroke="#059669" stroke-width="2.2" />
+            <text x="386" y="69" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" fill="#059669">
+              «Use Case»
+            </text>
+            <text x="386" y="86" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#064E3B">
+              Add Metadata to Documents
+            </text>
+
+            <rect x="582" y="42" width="314" height="60" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2" />
+            <text x="596" y="63" font-family="Inter, sans-serif" font-size="10.5" fill="#1E293B">
+              User selects a document in the local catalog below,
+            </text>
+            <text x="596" y="80" font-family="Inter, sans-serif" font-size="10.5" fill="#1E293B">
+              edits key/value fields, and applies tagging rules.
+            </text>
+          </g>
+
+          <!-- TIER 1: INFORMATION STRUCTURE & RULES CLASSES -->
+          <rect x="20" y="138" width="900" height="156" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2" />
+          <text x="36" y="159" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#475569">
+            TIER 1 · INFORMATION STRUCTURE &amp; RULES (Static Classes / Templates)
+          </text>
+
+          <!-- Class 1: MetadataSchema -->
+          <g class="node-clickable" onclick="inspectNode('schemaClass')">
+            <rect x="44" y="172" width="405" height="108" rx="8" fill="#E0F2FE" stroke="#1E293B" stroke-width="1.8" />
+            <text x="60" y="191" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#0369A1">
+              «Class · Information Structure»
+            </text>
+            <text x="60" y="210" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">
+              MetadataStructure (Key / Value Schema)
+            </text>
+            <line x1="44" y1="219" x2="449" y2="219" stroke="#1E293B" stroke-width="1.1" />
+            <text x="60" y="238" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0F172A">
+              • fields: Map&lt;Key, DefaultValue&gt;
+            </text>
+            <text x="60" y="256" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0F172A">
+              • source: metadata-config.json
+            </text>
+          </g>
+
+          <!-- Class 2: MetadataRules -->
+          <g class="node-clickable" onclick="inspectNode('rulesClass')">
+            <rect x="490" y="172" width="405" height="108" rx="8" fill="#E0F2FE" stroke="#1E293B" stroke-width="1.8" />
+            <text x="506" y="191" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#0369A1">
+              «Class · Tagging &amp; Trigger Rules»
+            </text>
+            <text x="506" y="210" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">
+              MetadataRuleSet (When to Add Metadata)
+            </text>
+            <line x1="490" y1="219" x2="895" y2="219" stroke="#1E293B" stroke-width="1.1" />
+            <text x="506" y="238" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0F172A">
+              • Rule 1: Require owner &amp; classification on ingest
+            </text>
+            <text x="506" y="256" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0F172A">
+              • Rule 2: Flag missing keys before archival export
+            </text>
+          </g>
+
+          <!-- Instantiation Arrows -->
+          <line x1="246" y1="330" x2="246" y2="282" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#hollow-triangle)" />
+          <line x1="692" y1="330" x2="692" y2="282" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#hollow-triangle)" />
+
+          <!-- TIER 2: LIVE OBJECTS (ACTIVE CONFIG & SELECTED DOCUMENT) -->
+          <rect x="20" y="324" width="900" height="122" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4" />
+          <text x="36" y="344" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#92400E">
+            TIER 2 · LIVE OBJECTS (DCI Data — Active Config &amp; Selected Document)
+          </text>
+
+          <g class="node-clickable" onclick="inspectNode('liveDoc')">
+            <rect x="44" y="356" width="405" height="76" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+            <text x="60" y="375" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#92400E">
+              «Live Document Object»
+            </text>
+            <text id="svg-selected-doc" x="60" y="395" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" text-decoration="underline" fill="#0F172A">
+              project-charter.md
+            </text>
+            <text id="svg-doc-meta-count" x="60" y="415" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#78350F">
+              Attached metadata keys: 0 / 0 populated
+            </text>
+          </g>
+
+          <g class="node-clickable" onclick="inspectNode('liveConfig')">
+            <rect x="490" y="356" width="405" height="76" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+            <text x="506" y="375" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#92400E">
+              «Live Config Object»
+            </text>
+            <text x="506" y="395" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" text-decoration="underline" fill="#0F172A">
+              metadata-config.json (Loaded)
+            </text>
+            <text id="svg-config-key-count" x="506" y="415" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#78350F">
+              Schema defines 0 key/value metadata fields
+            </text>
+          </g>
+
+          <!-- Role Binding Arrows -->
+          <line id="bind-doc-arrow" x1="246" y1="432" x2="246" y2="492" stroke="#4338CA" stroke-width="2.2" marker-end="url(#solid-arrow-indigo)" />
+          <line id="bind-cfg-arrow" x1="692" y1="432" x2="692" y2="492" stroke="#4338CA" stroke-width="2.2" marker-end="url(#solid-arrow-indigo)" />
+
+          <!-- TIER 3: METADATA HANDLER OBJECT (DCI CONTEXT) -->
+          <g class="node-clickable" onclick="inspectNode('handlerObject')">
+            <rect id="rect-handler" x="20" y="472" width="900" height="162" rx="14" fill="#EEF2FF" stroke="#4338CA" stroke-width="2.2" stroke-dasharray="8 4" />
+            <text x="38" y="495" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#312E81">
+              TIER 3 · METADATA HANDLER OBJECT (DCI Context Executing the Use Case)
+            </text>
+
+            <rect x="48" y="508" width="844" height="108" rx="10" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.8" />
+            <text x="68" y="531" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" fill="#1E1B4B">
+              MetadataHandlerInstance : DocumentMetadataHandler
+            </text>
+            <line x1="48" y1="542" x2="892" y2="542" stroke="#E0E7FF" stroke-width="1.5" />
+            <text x="68" y="564" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">
+              1. Reads allowed key/value template from <strong class="font-mono text-indigo-700">metadata-config.json</strong>
+            </text>
+            <text x="68" y="584" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">
+              2. Evaluates tagging rules on the selected document (highlighting required vs. optional keys)
+            </text>
+            <text x="68" y="604" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">
+              3. Saves updated key/value metadata back as a sidecar <strong class="font-mono text-emerald-700">&lt;filename&gt;.meta.json</strong>
+            </text>
+            <text id="svg-handler-status" x="870" y="531" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#059669">
+              ● READY
+            </text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Right 4 Cols: Selected Diagram Node Inspector -->
+      <aside id="dci-inspector" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4">
+        <!-- Populated dynamically -->
+      </aside>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART 2: INTERACTIVE LOCAL CATALOG & KEY/VALUE METADATA EDITOR       -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Left Pane: Local Catalog Document List (Refreshable) -->
+      <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+          <div>
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600">Local Catalog</span>
+            <h2 class="text-sm font-bold text-slate-900">Documents in Directory</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="catalog-file-count" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">0 files</span>
+            <button type="button" onclick="refreshCatalog()" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+              🔄 Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3">
+          <div id="catalog-list" class="max-h-[420px] space-y-1.5 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Metadata Key/Value Editor for Selected File -->
+      <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+          <div>
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700">Metadata Inspector &amp; Editor</span>
+            <h2 id="editor-file-title" class="font-mono text-sm font-bold text-slate-900">Select a document...</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="addCustomMetadataRow()" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+              + Add Key
+            </button>
+            <button type="button" onclick="saveSelectedMetadata()" class="rounded-lg border border-emerald-700 bg-emerald-600 px-3 py-1 font-mono text-[11px] font-semibold text-white hover:bg-emerald-700">
+              💾 Save .meta.json
+            </button>
+          </div>
+        </div>
+
+        <!-- Export Sidecar Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-5 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Export Sidecar:</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="openSidecarPreview('dc-json')" class="rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-900 transition hover:bg-sky-100">
+              Dublin Core (JSON)
+            </button>
+            <button type="button" onclick="openSidecarPreview('dc-xml')" class="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-indigo-900 transition hover:bg-indigo-100">
+              Dublin Core (XML)
+            </button>
+            <button type="button" onclick="openSidecarPreview('premis-xml')" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100">
+              PREMIS 3.0 (XML)
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Sidecar Preview Drawer -->
+        <div id="sidecar-preview-drawer" class="hidden border-b border-slate-200 bg-slate-900 p-4 text-slate-100">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="sidecar-preview-badge" class="font-mono text-[11px] font-bold text-amber-400">Sidecar Preview</span>
+              <div id="sidecar-preview-filename" class="font-mono text-xs text-slate-300"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="copySidecarPreview()" class="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700">
+                📋 Copy
+              </button>
+              <button type="button" onclick="savePreviewedSidecar()" class="rounded-lg bg-emerald-600 px-3 py-1 font-mono text-[11px] font-semibold text-white transition hover:bg-emerald-700">
+                💾 Save / Download
+              </button>
+              <button type="button" onclick="closeSidecarPreview()" class="rounded-lg px-2 py-1 text-slate-400 hover:text-white">✕</button>
+            </div>
+          </div>
+          <textarea id="sidecar-preview-textarea" readonly rows="12" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-300 focus:outline-none"></textarea>
+        </div>
+
+        <div id="metadata-editor-body" class="flex-1 space-y-3 p-5">
+          <!-- Populated dynamically with editable key/value rows -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. DEFAULT METADATA CONFIG JSON & SAMPLE IN-MEMORY CATALOG
+       ========================================================================= */
+    const DEFAULT_METADATA_CONFIG = {
+      schemaName: "Document Metadata Config v1.0",
+      rules: [
+        "Add 'owner' and 'classification' before sharing or archiving.",
+        "Assign 'status' as Draft, Review, or Approved."
+      ],
+      fields: [
+        { key: "title", defaultValue: "", required: true, description: "Human-readable document title" },
+        { key: "owner", defaultValue: "", required: true, description: "Responsible person or unit" },
+        { key: "classification", defaultValue: "Internal", required: true, description: "Public | Internal | Confidential" },
+        { key: "status", defaultValue: "Draft", required: false, description: "Draft | Review | Approved | Archived" },
+        { key: "retention_class", defaultValue: "10-Years", required: false, description: "Archival retention period" },
+        { key: "keywords", defaultValue: "", required: false, description: "Comma-separated keywords for discovery" }
+      ]
+    };
+
+    const NODE_INFO = {
+      useCase: {
+        badge: 'TIER 0 · USE CASE',
+        title: '«Use Case» Add Metadata to Documents',
+        desc: 'A user wants to enrich local files in a directory with structured key/value metadata so the documents can be governed, searched, and archived reliably.',
+        role: 'Triggers MetadataHandlerInstance using the selected file and metadata-config.json.'
+      },
+      schemaClass: {
+        badge: 'TIER 1 · INFORMATION STRUCTURE CLASS',
+        title: 'MetadataStructure (metadata-config.json)',
+        desc: 'Defines the allowed metadata keys, default values, and descriptions as a reusable JSON template—independent of any single document.',
+        role: 'Loaded into memory as a live configuration object and drives the Metadata Editor pane.'
+      },
+      rulesClass: {
+        badge: 'TIER 1 · RULES CLASS',
+        title: 'MetadataRuleSet (When to Add Metadata)',
+        desc: 'Captures organizational governance rules defining which keys are required before a document is ready for review, transfer, or archiving.',
+        role: 'Evaluated live by the Metadata Handler as you edit key/value pairs below.'
+      },
+      liveDoc: {
+        badge: 'TIER 2 · LIVE DOCUMENT OBJECT',
+        title: 'Selected File in Local Catalog',
+        desc: 'Represents the concrete file you clicked in the catalog pane along with its current key/value metadata snapshot.',
+        role: 'Bound into MetadataHandlerInstance for inspection and editing.'
+      },
+      liveConfig: {
+        badge: 'TIER 2 · LIVE CONFIG OBJECT',
+        title: 'metadata-config.json (Active Instance)',
+        desc: 'The loaded JSON configuration supplying the exact key/value fields shown in the editor. Edit it anytime using the button in the header.',
+        role: 'Supplies schema definitions to the handler.'
+      },
+      handlerObject: {
+        badge: 'TIER 3 · METADATA HANDLER (DCI CONTEXT)',
+        title: 'MetadataHandlerInstance',
+        desc: 'The operational object that brings the selected document, metadata-config.json, and tagging rules together to validate and save metadata.',
+        role: 'Writes updates to <filename>.meta.json on disk when a local folder is connected.'
+      }
+    };
+
+    const state = {
+      directoryHandle: null,
+      isLiveDisk: false,
+      catalogName: 'Demo Catalog (In-Memory)',
+      config: JSON.parse(JSON.stringify(DEFAULT_METADATA_CONFIG)),
+      documents: [
+        {
+          name: 'project-charter.md',
+          size: 4210,
+          metadata: {
+            title: 'Pre-Ingest Project Charter',
+            owner: 'Archive Governance Team',
+            classification: 'Internal',
+            status: 'Approved',
+            retention_class: 'Permanent',
+            keywords: 'oais, paimas, governance'
+          }
+        },
+        {
+          name: 'oral-history-notes.txt',
+          size: 1840,
+          metadata: {
+            title: 'Oral History Batch Notes',
+            owner: '',
+            classification: 'Confidential',
+            status: 'Draft',
+            retention_class: 'Permanent',
+            keywords: 'audio, interview'
+          }
+        },
+        {
+          name: 'submission-agreement-v2.pdf',
+          size: 284500,
+          metadata: {
+            title: 'Submission Agreement SA-2026-09',
+            owner: 'Legal Officer',
+            classification: 'Internal',
+            status: 'Review',
+            retention_class: '25-Years',
+            keywords: 'agreement, custody'
+          }
+        }
+      ],
+      selectedDocName: 'project-charter.md',
+      previewSidecar: null
+    };
+
+    /* =========================================================================
+       2. LOCAL CATALOG & FILE SYSTEM ACCESS API
+       ========================================================================= */
+    async function openLocalCatalog() {
+      const canUsePicker = 'showDirectoryPicker' in window && window.self === window.top;
+      if (canUsePicker) {
+        try {
+          const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          state.directoryHandle = handle;
+          state.isLiveDisk = true;
+          state.catalogName = `${handle.name}/ (Live Disk)`;
+          updateCatalogBadge();
+          await refreshCatalog();
+          showToast(`Connected to "${handle.name}/". Select any file to view or save its .meta.json sidecar.`);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast(`Using browser folder fallback (${err.message}).`);
+        }
+      }
+      document.getElementById('fallback-dir-input').click();
+    }
+
+    async function handleFallbackDirectory(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const docs = [];
+      const metaMap = {};
+
+      for (const f of files) {
+        if (f.name === 'metadata-config.json') {
+          try {
+            const txt = await f.text();
+            state.config = JSON.parse(txt);
+            syncConfigTextarea();
+          } catch (_) {}
+        } else if (f.name.endsWith('.meta.json')) {
+          try {
+            const base = f.name.replace(/\.meta\.json$/, '');
+            metaMap[base] = JSON.parse(await f.text());
+          } catch (_) {}
+        } else {
+          docs.push({ name: f.name, size: f.size, metadata: {} });
+        }
+      }
+
+      docs.forEach(d => {
+        d.metadata = metaMap[d.name] || {};
+      });
+      docs.sort((a, b) => a.name.localeCompare(b.name));
+
+      state.directoryHandle = null;
+      state.isLiveDisk = false;
+      state.catalogName = 'Imported Folder (Read-Only)';
+      state.documents = docs;
+      state.selectedDocName = docs[0]?.name || null;
+      updateCatalogBadge();
+      renderAll();
+      showToast(`Loaded ${docs.length} documents from selected folder.`);
+      event.target.value = '';
+    }
+
+    async function refreshCatalog() {
+      if (!state.directoryHandle) {
+        renderAll();
+        showToast('Refreshed demo catalog (click "Open Local Folder" to read real files from disk).');
+        return;
+      }
+
+      const docs = [];
+      const metaMap = {};
+
+      for await (const [name, handle] of state.directoryHandle.entries()) {
+        if (handle.kind !== 'file') continue;
+        if (name === 'metadata-config.json') {
+          try {
+            const f = await handle.getFile();
+            state.config = JSON.parse(await f.text());
+            syncConfigTextarea();
+          } catch (_) {}
+        } else if (name.endsWith('.meta.json')) {
+          try {
+            const f = await handle.getFile();
+            metaMap[name.replace(/\.meta\.json$/, '')] = JSON.parse(await f.text());
+          } catch (_) {}
+        } else {
+          const f = await handle.getFile();
+          docs.push({ name, size: f.size, handle, metadata: {} });
+        }
+      }
+
+      docs.forEach(d => {
+        d.metadata = metaMap[d.name] || {};
+      });
+      docs.sort((a, b) => a.name.localeCompare(b.name));
+
+      state.documents = docs;
+      if (!docs.some(d => d.name === state.selectedDocName)) {
+        state.selectedDocName = docs[0]?.name || null;
+      }
+      renderAll();
+      showToast(`Refreshed local catalog: ${docs.length} documents found.`);
+    }
+
+    function updateCatalogBadge() {
+      document.getElementById('catalog-label').textContent = state.catalogName;
+      document.getElementById('catalog-dot').className = state.isLiveDisk
+        ? 'h-2.5 w-2.5 rounded-full bg-emerald-500'
+        : 'h-2.5 w-2.5 rounded-full bg-amber-500';
+    }
+
+    /* =========================================================================
+       3. METADATA CONFIG JSON & EDITOR ACTIONS
+       ========================================================================= */
+    function toggleJsonConfigDrawer() {
+      const drawer = document.getElementById('json-config-drawer');
+      drawer.classList.toggle('hidden');
+      syncConfigTextarea();
+    }
+
+    function syncConfigTextarea() {
+      document.getElementById('json-config-textarea').value = JSON.stringify(state.config, null, 2);
+    }
+
+    async function applyJsonConfigFromEditor() {
+      try {
+        const parsed = JSON.parse(document.getElementById('json-config-textarea').value);
+        if (!Array.isArray(parsed.fields)) {
+          throw new Error('JSON must contain a "fields" array.');
+        }
+        state.config = parsed;
+        if (state.directoryHandle) {
+          const fh = await state.directoryHandle.getFileHandle('metadata-config.json', { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(JSON.stringify(state.config, null, 2));
+          await writable.close();
+        }
+        renderAll();
+        showToast('Applied updated metadata-config.json schema.');
+      } catch (err) {
+        showToast(`Invalid JSON config: ${err.message}`);
+      }
+    }
+
+    function downloadJsonConfig() {
+      triggerDownload('metadata-config.json', JSON.stringify(state.config, null, 2), 'application/json');
+    }
+
+    function getSelectedDoc() {
+      return state.documents.find(d => d.name === state.selectedDocName) || null;
+    }
+
+    function selectDocument(name) {
+      state.selectedDocName = name;
+      renderAll();
+      pulseHandlerFlow();
+    }
+
+    function updateMetadataValue(key, value) {
+      const doc = getSelectedDoc();
+      if (!doc) return;
+      doc.metadata[key] = value;
+      renderSvgDynamicStats();
+      renderCatalogList();
+    }
+
+    function addCustomMetadataRow() {
+      const doc = getSelectedDoc();
+      if (!doc) return;
+      const newKey = `custom_key_${Object.keys(doc.metadata).length + 1}`;
+      doc.metadata[newKey] = '';
+      renderMetadataEditor();
+      renderSvgDynamicStats();
+    }
+
+    async function saveSelectedMetadata() {
+      const doc = getSelectedDoc();
+      if (!doc) return;
+
+      const jsonText = JSON.stringify(doc.metadata, null, 2);
+      const sidecarName = `${doc.name}.meta.json`;
+
+      if (state.directoryHandle) {
+        try {
+          const fh = await state.directoryHandle.getFileHandle(sidecarName, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          showToast(`Saved "${sidecarName}" directly to your local folder!`);
+        } catch (err) {
+          showToast(`Error saving sidecar: ${err.message}`);
+        }
+      } else {
+        triggerDownload(sidecarName, jsonText, 'application/json');
+        showToast(`Downloaded "${sidecarName}" (open a local folder to save directly to disk).`);
+      }
+      pulseHandlerFlow();
+    }
+
+    /* =========================================================================
+       3b. DUBLIN CORE (JSON / XML) & PREMIS 3.0 (XML) SIDECAR GENERATORS
+       ========================================================================= */
+    function escapeXml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function guessMimeType(filename) {
+      const ext = (filename.split('.').pop() || '').toLowerCase();
+      const map = {
+        pdf: 'application/pdf',
+        md: 'text/markdown',
+        txt: 'text/plain',
+        json: 'application/json',
+        xml: 'application/xml',
+        csv: 'text/csv',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        wav: 'audio/wav',
+        flac: 'audio/flac',
+        mp3: 'audio/mpeg',
+        mp4: 'video/mp4',
+        mkv: 'video/x-matroska',
+        html: 'text/html'
+      };
+      return map[ext] || 'application/octet-stream';
+    }
+
+    function buildDublinCoreMap(doc) {
+      const m = doc.metadata || {};
+      const nowIso = new Date().toISOString();
+      const ext = (doc.name.split('.').pop() || 'bin').toLowerCase();
+      const mime = guessMimeType(doc.name);
+      const keywords = String(m.keywords || m.subject || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      return {
+        '@context': {
+          dc: 'http://purl.org/dc/elements/1.1/',
+          dcterms: 'http://purl.org/dc/terms/'
+        },
+        'dc:title': m.title || doc.name,
+        'dc:creator': m.owner || m.creator || 'Unknown',
+        'dc:subject': keywords,
+        'dc:description': m.description || `Archival sidecar metadata for ${doc.name}`,
+        'dc:identifier': m.identifier || doc.name,
+        'dc:date': m.date || nowIso.slice(0, 10),
+        'dc:format': m.format || mime,
+        'dc:type': m.type || ext.toUpperCase(),
+        'dc:language': m.language || 'en',
+        'dc:rights': m.rights || m.classification || 'Internal',
+        'dc:coverage': m.coverage || '',
+        'dcterms:created': nowIso,
+        'dcterms:extent': `${doc.size} bytes`,
+        'dcterms:hasFormat': doc.name,
+        'dcterms:accrualPolicy': m.retention_class || 'Unspecified'
+      };
+    }
+
+    function generateDublinCoreJson(doc) {
+      return JSON.stringify(buildDublinCoreMap(doc), null, 2);
+    }
+
+    function generateDublinCoreXml(doc) {
+      const dc = buildDublinCoreMap(doc);
+      const lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<oai_dc:dc',
+        '  xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"',
+        '  xmlns:dc="http://purl.org/dc/elements/1.1/"',
+        '  xmlns:dcterms="http://purl.org/dc/terms/"',
+        '  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        `  <dc:title>${escapeXml(dc['dc:title'])}</dc:title>`,
+        `  <dc:creator>${escapeXml(dc['dc:creator'])}</dc:creator>`
+      ];
+
+      (dc['dc:subject'] || []).forEach(subj => {
+        lines.push(`  <dc:subject>${escapeXml(subj)}</dc:subject>`);
+      });
+
+      lines.push(
+        `  <dc:description>${escapeXml(dc['dc:description'])}</dc:description>`,
+        `  <dc:identifier>${escapeXml(dc['dc:identifier'])}</dc:identifier>`,
+        `  <dc:date>${escapeXml(dc['dc:date'])}</dc:date>`,
+        `  <dc:format>${escapeXml(dc['dc:format'])}</dc:format>`,
+        `  <dc:type>${escapeXml(dc['dc:type'])}</dc:type>`,
+        `  <dc:language>${escapeXml(dc['dc:language'])}</dc:language>`,
+        `  <dc:rights>${escapeXml(dc['dc:rights'])}</dc:rights>`
+      );
+
+      if (dc['dc:coverage']) {
+        lines.push(`  <dc:coverage>${escapeXml(dc['dc:coverage'])}</dc:coverage>`);
+      }
+
+      lines.push(
+        `  <dcterms:created>${escapeXml(dc['dcterms:created'])}</dcterms:created>`,
+        `  <dcterms:extent>${escapeXml(dc['dcterms:extent'])}</dcterms:extent>`,
+        `  <dcterms:hasFormat>${escapeXml(dc['dcterms:hasFormat'])}</dcterms:hasFormat>`,
+        `  <dcterms:accrualPolicy>${escapeXml(dc['dcterms:accrualPolicy'])}</dcterms:accrualPolicy>`,
+        '</oai_dc:dc>'
+      );
+      return lines.join('\n');
+    }
+
+    function generatePremisXml(doc) {
+      const m = doc.metadata || {};
+      const nowIso = new Date().toISOString();
+      const mime = guessMimeType(doc.name);
+      const ext = (doc.name.split('.').pop() || 'bin').toUpperCase();
+      const eventId = `evt-${Date.now()}`;
+      const agentName = m.owner || 'Document Metadata Studio User';
+
+      const sigProps = Object.entries(m)
+        .filter(([, val]) => String(val || '').trim().length > 0)
+        .map(([key, val]) => [
+          '    <premis:significantProperties>',
+          `      <premis:significantPropertiesType>${escapeXml(key)}</premis:significantPropertiesType>`,
+          `      <premis:significantPropertiesValue>${escapeXml(val)}</premis:significantPropertiesValue>`,
+          '    </premis:significantProperties>'
+        ].join('\n'))
+        .join('\n');
+
+      return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<premis:premis',
+        '  xmlns:premis="http://www.loc.gov/premis/v3"',
+        '  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"',
+        '  version="3.0">',
+        '  <premis:object xsi:type="premis:file">',
+        '    <premis:objectIdentifier>',
+        '      <premis:objectIdentifierType>local-filename</premis:objectIdentifierType>',
+        `      <premis:objectIdentifierValue>${escapeXml(doc.name)}</premis:objectIdentifierValue>`,
+        '    </premis:objectIdentifier>',
+        sigProps,
+        '    <premis:objectCharacteristics>',
+        `      <premis:size>${doc.size}</premis:size>`,
+        '      <premis:format>',
+        '        <premis:formatDesignation>',
+        `          <premis:formatName>${escapeXml(ext)}</premis:formatName>`,
+        `          <premis:formatVersion>${escapeXml(mime)}</premis:formatVersion>`,
+        '        </premis:formatDesignation>',
+        '      </premis:format>',
+        '    </premis:objectCharacteristics>',
+        '    <premis:originalName>' + escapeXml(doc.name) + '</premis:originalName>',
+        '  </premis:object>',
+        '  <premis:event>',
+        '    <premis:eventIdentifier>',
+        '      <premis:eventIdentifierType>local</premis:eventIdentifierType>',
+        `      <premis:eventIdentifierValue>${escapeXml(eventId)}</premis:eventIdentifierValue>`,
+        '    </premis:eventIdentifier>',
+        '    <premis:eventType>metadata modification</premis:eventType>',
+        `    <premis:eventDateTime>${escapeXml(nowIso)}</premis:eventDateTime>`,
+        '    <premis:eventDetailInformation>',
+        '      <premis:eventDetail>Sidecar metadata exported via Document Metadata Studio</premis:eventDetail>',
+        '    </premis:eventDetailInformation>',
+        '    <premis:eventOutcomeInformation>',
+        '      <premis:eventOutcome>success</premis:eventOutcome>',
+        '    </premis:eventOutcomeInformation>',
+        '    <premis:linkingAgentIdentifier>',
+        '      <premis:linkingAgentIdentifierType>software</premis:linkingAgentIdentifierType>',
+        '      <premis:linkingAgentIdentifierValue>document-metadata-dci-studio</premis:linkingAgentIdentifierValue>',
+        '    </premis:linkingAgentIdentifier>',
+        '    <premis:linkingObjectIdentifier>',
+        '      <premis:linkingObjectIdentifierType>local-filename</premis:linkingObjectIdentifierType>',
+        `      <premis:linkingObjectIdentifierValue>${escapeXml(doc.name)}</premis:linkingObjectIdentifierValue>`,
+        '    </premis:linkingObjectIdentifier>',
+        '  </premis:event>',
+        '  <premis:agent>',
+        '    <premis:agentIdentifier>',
+        '      <premis:agentIdentifierType>software</premis:agentIdentifierType>',
+        '      <premis:agentIdentifierValue>document-metadata-dci-studio</premis:agentIdentifierValue>',
+        '    </premis:agentIdentifier>',
+        `    <premis:agentName>${escapeXml(agentName)}</premis:agentName>`,
+        '    <premis:agentType>software</premis:agentType>',
+        '  </premis:agent>',
+        '</premis:premis>'
+      ].filter(Boolean).join('\n');
+    }
+
+    function openSidecarPreview(format) {
+      const doc = getSelectedDoc();
+      if (!doc) {
+        showToast('Please select a document from the Local Catalog first.');
+        return;
+      }
+
+      let content = '';
+      let filename = '';
+      let mime = 'application/xml';
+      let badge = '';
+
+      if (format === 'dc-json') {
+        content = generateDublinCoreJson(doc);
+        filename = `${doc.name}.dc.json`;
+        mime = 'application/json';
+        badge = 'Dublin Core (JSON) Sidecar Preview';
+      } else if (format === 'dc-xml') {
+        content = generateDublinCoreXml(doc);
+        filename = `${doc.name}.dc.xml`;
+        mime = 'application/xml';
+        badge = 'Dublin Core (oai_dc XML) Sidecar Preview';
+      } else if (format === 'premis-xml') {
+        content = generatePremisXml(doc);
+        filename = `${doc.name}.premis.xml`;
+        mime = 'application/xml';
+        badge = 'PREMIS 3.0 (XML) Sidecar Preview';
+      }
+
+      state.previewSidecar = { format, filename, content, mime };
+      document.getElementById('sidecar-preview-badge').textContent = badge;
+      document.getElementById('sidecar-preview-filename').textContent = filename;
+      document.getElementById('sidecar-preview-textarea').value = content;
+      document.getElementById('sidecar-preview-drawer').classList.remove('hidden');
+      pulseHandlerFlow();
+    }
+
+    function closeSidecarPreview() {
+      document.getElementById('sidecar-preview-drawer').classList.add('hidden');
+      state.previewSidecar = null;
+    }
+
+    function copySidecarPreview() {
+      const box = document.getElementById('sidecar-preview-textarea');
+      if (!box || !box.value) return;
+      box.select();
+      document.execCommand('copy');
+      showToast(`Copied ${state.previewSidecar?.filename || 'sidecar'} to clipboard.`);
+    }
+
+    async function savePreviewedSidecar() {
+      if (!state.previewSidecar) return;
+      const { filename, content, mime } = state.previewSidecar;
+
+      if (state.directoryHandle) {
+        try {
+          const fh = await state.directoryHandle.getFileHandle(filename, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(content);
+          await writable.close();
+          showToast(`Saved "${filename}" directly to your local folder!`);
+        } catch (err) {
+          showToast(`Error saving sidecar: ${err.message}`);
+        }
+      } else {
+        triggerDownload(filename, content, mime);
+        showToast(`Downloaded "${filename}" (open a local folder to save directly to disk).`);
+      }
+      pulseHandlerFlow();
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /* =========================================================================
+       4. RENDERING
+       ========================================================================= */
+    function renderCatalogList() {
+      const list = document.getElementById('catalog-list');
+      document.getElementById('catalog-file-count').textContent = `${state.documents.length} files`;
+
+      if (state.documents.length === 0) {
+        list.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">No documents found in this folder.</div>`;
+        return;
+      }
+
+      const requiredKeys = (state.config.fields || []).filter(f => f.required).map(f => f.key);
+
+      list.innerHTML = state.documents.map(doc => {
+        const isSelected = doc.name === state.selectedDocName;
+        const filledCount = Object.values(doc.metadata).filter(v => String(v || '').trim().length > 0).length;
+        const missingReq = requiredKeys.filter(k => !String(doc.metadata[k] || '').trim());
+        const statusBadge = missingReq.length === 0
+          ? `<span class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">OK</span>`
+          : `<span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">${missingReq.length} req missing</span>`;
+
+        return `
+          <button
+            type="button"
+            onclick="selectDocument('${escapeAttr(doc.name)}')"
+            class="flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition ${
+              isSelected
+                ? 'border-indigo-500 bg-indigo-50/80 shadow-sm'
+                : 'border-slate-200 bg-white hover:bg-slate-50'
+            }"
+          >
+            <div class="min-w-0 pr-2">
+              <div class="truncate font-mono text-xs font-bold text-slate-900">${escapeHtml(doc.name)}</div>
+              <div class="mt-0.5 text-[10px] text-slate-500">
+                ${(doc.size / 1024).toFixed(1)} KB · ${filledCount} metadata values
+              </div>
+            </div>
+            <div class="shrink-0">${statusBadge}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderMetadataEditor() {
+      const doc = getSelectedDoc();
+      const titleEl = document.getElementById('editor-file-title');
+      const bodyEl = document.getElementById('metadata-editor-body');
+
+      if (!doc) {
+        titleEl.textContent = 'No document selected';
+        bodyEl.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-400">Click any document in the Local Catalog on the left to inspect and edit its metadata.</div>`;
+        return;
+      }
+
+      titleEl.textContent = doc.name;
+
+      // Merge config keys with any extra keys already on the document
+      const configKeys = (state.config.fields || []).map(f => f.key);
+      const extraKeys = Object.keys(doc.metadata).filter(k => !configKeys.includes(k));
+      const allFields = [
+        ...(state.config.fields || []),
+        ...extraKeys.map(k => ({ key: k, defaultValue: '', required: false, description: 'Custom metadata key' }))
+      ];
+
+      bodyEl.innerHTML = allFields.map(field => {
+        const val = doc.metadata[field.key] !== undefined ? doc.metadata[field.key] : (field.defaultValue || '');
+        const isMissing = field.required && !String(val).trim();
+
+        return `
+          <div class="grid grid-cols-1 gap-2 rounded-xl border ${isMissing ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60'} p-3 sm:grid-cols-12 sm:items-center">
+            <div class="sm:col-span-4">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-xs font-bold text-slate-900">${escapeHtml(field.key)}</span>
+                ${field.required ? `<span class="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-800">REQ</span>` : ''}
+              </div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(field.description || '')}</div>
+            </div>
+            <div class="sm:col-span-8">
+              <input
+                type="text"
+                value="${escapeAttr(val)}"
+                oninput="updateMetadataValue('${escapeAttr(field.key)}', this.value)"
+                placeholder="Enter value for ${escapeAttr(field.key)}..."
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSvgDynamicStats() {
+      const doc = getSelectedDoc();
+      const fields = state.config.fields || [];
+      document.getElementById('svg-config-key-count').textContent =
+        `Schema defines ${fields.length} key/value metadata fields`;
+
+      if (doc) {
+        const populated = Object.values(doc.metadata).filter(v => String(v || '').trim().length > 0).length;
+        document.getElementById('svg-selected-doc').textContent = doc.name;
+        document.getElementById('svg-doc-meta-count').textContent =
+          `Attached metadata keys: ${populated} populated`;
+      } else {
+        document.getElementById('svg-selected-doc').textContent = '(None selected)';
+        document.getElementById('svg-doc-meta-count').textContent = 'Attached metadata keys: 0';
+      }
+    }
+
+    function inspectNode(key) {
+      const data = NODE_INFO[key] || NODE_INFO.handlerObject;
+      document.getElementById('dci-inspector').innerHTML = `
+        <div class="space-y-3.5">
+          <div>
+            <span class="inline-block rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+              ${data.badge}
+            </span>
+            <h3 class="mt-2 text-sm font-bold text-slate-900">${data.title}</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-700">${data.desc}</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div class="font-mono text-[10px] font-bold uppercase text-slate-500">Role in Workflow</div>
+            <p class="mt-1 text-xs leading-relaxed text-slate-800">${data.role}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function pulseHandlerFlow() {
+      const a1 = document.getElementById('bind-doc-arrow');
+      const a2 = document.getElementById('bind-cfg-arrow');
+      const st = document.getElementById('svg-handler-status');
+      a1.classList.add('active-flow-line');
+      a2.classList.add('active-flow-line');
+      st.textContent = '● HANDLING METADATA...';
+      st.setAttribute('fill', '#4338CA');
+      setTimeout(() => {
+        a1.classList.remove('active-flow-line');
+        a2.classList.remove('active-flow-line');
+        st.textContent = '● READY';
+        st.setAttribute('fill', '#059669');
+      }, 1100);
+    }
+
+    function showToast(msg) {
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-banner').classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function escapeAttr(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function renderAll() {
+      renderCatalogList();
+      renderMetadataEditor();
+      renderSvgDynamicStats();
+    }
+
+    Object.assign(window, {
+      openLocalCatalog,
+      handleFallbackDirectory,
+      refreshCatalog,
+      toggleJsonConfigDrawer,
+      applyJsonConfigFromEditor,
+      downloadJsonConfig,
+      selectDocument,
+      updateMetadataValue,
+      addCustomMetadataRow,
+      saveSelectedMetadata,
+      inspectNode,
+      pulseHandlerFlow,
+      hideToast,
+      openSidecarPreview,
+      closeSidecarPreview,
+      copySidecarPreview,
+      savePreviewedSidecar
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncConfigTextarea();
+      updateCatalogBadge();
+      inspectNode('handlerObject');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
