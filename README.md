@@ -147,6 +147,14 @@ This is an insight that when preserving information through a preingest pipeline
 ### Problem definition
 The idea is to build a conceptual view of the information from understanding gained in each stage of the preingest pipeline. 
 
+## Insight: OOP and DDD and Service Orientation is not really universally defined
+The methods and mindsets to be used for digital product development are assumed to be based upon object orientation. But there is no clear definition what OOP really is. Instead it is still debated. Alan Kay originally had one definition, which is not unlike what OOP is considered today, and also not unlike the very basic assumptioni of 'low coupling and high cohesion'. If we are to build digital products we must have an understanding of the methods and mindsets. 
+### Could it look like this
+- There are several books and videos and traning material about the basics assumed here, which has proven to work best, so far. These are from Jim Coplien, Sundblad&Sundblad and the DDD book.
+- There is additional material, such as the books about c++ by Coplien, which should be explored and from that defining patterns useful for this work.
+- The original ideas which predates system development and the IT-era, from people such as Fayole, maybe Deming also, Taylor and others. Again, discover, analyse, take what is useful and establish patterns and tools.
+- OOP languages like c++ and others are one type of languages, but there are others, such as Simula, Prolog, categories such as functional and declarative languages. These also should be explored and see what is useful.
+
 # References
 Adams, J(2019): __Conceptual Blockbusting__, Basic Books; 5th edition  
 Aurelius(2025): __aureliuslab.com__, Aureliuslab LLC  
