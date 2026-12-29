@@ -419,7 +419,8 @@ $('editor').addEventListener('input', reparse);
 (async function start() {
   try {
     await listFiles();
-    const first = [...$('files').options].map(o => o.value).find(n => n.endsWith('.md'));
+    const mds = [...$('files').options].map(o => o.value).filter(n => n.endsWith('.md'));
+    const first = mds.includes('objectDef.md') ? 'objectDef.md' : mds[0];
     if (first) { $('files').value = first; await openFile(first); }
     else { status('No .md file in the folder yet. Write a model and save it.', 'info'); render(); }
   } catch (e) {

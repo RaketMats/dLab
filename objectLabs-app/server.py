@@ -15,6 +15,8 @@ from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_OK = re.compile(r"^[A-Za-z0-9_\-][A-Za-z0-9_\-.]*\.(md|json)$")
+# Notes for the human (design ideas, comments): the app never lists, reads or writes these.
+RESERVED = re.compile(r"\.design\.log\.md$")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -35,7 +37,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _name(self):
         name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
-        if not NAME_OK.match(name) or name == "package.json":
+        if not NAME_OK.match(name) or name == "package.json" or RESERVED.search(name):
             return None
         return name
 
@@ -43,7 +45,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/files":
             files = sorted(f for f in os.listdir(HERE)
-                           if NAME_OK.match(f) and os.path.isfile(os.path.join(HERE, f)))
+                           if NAME_OK.match(f) and not RESERVED.search(f) and os.path.isfile(os.path.join(HERE, f)))
             return self._send(200, json.dumps(files), "application/json")
         if path == "/api/file":
             name = self._name()
