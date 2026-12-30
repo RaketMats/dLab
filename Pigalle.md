@@ -16,10 +16,15 @@ The idea is the method and tool which goes under the work name 'Pigalle'. This t
 
 There is another assumption and that is to follow 'the Flipped', i.e. not having a set pace or takt but instead make these Pigalles visible, within eye range somehow, so that the team naturally pause and evaluates. It can be assumed that there are several Pigalles, i.e. learning, done simultaneously so some kind of overview and selection, maybe via dot-voting is needed.  
 
+From experiment and experience, Pigalles should probably be made in invidiual files:
+- One insight per file. Can be several 'II Could it look like this'. And serveral 'III How do we validate'
+- The Pigalles can be seen as a kind of source file, driving discovery and should be organised as source code, i.e. thematic. Also adding parent/child to build structures, just as in source code. This will apply object orientation thinking to this part of the work also.
+- Formulate according to the structure, and/or provide skills so that AI can build mockups.
+
 
 ## How can we learn if these assumptions are true or ideal
 The simplest way is to just start trying to work according to this formula. So this is what is done here, it is kind of recursive work.  
 The
 
-## 
+## Reference to other patterns
 It builds upon 'the Flipped', i.e. it is not mainly a tool where things are filled in, or planned. Instead it is a pattern for comparing against, or checking where we are. Metaphores are 'taking bearing' or 'taking soundings'. 

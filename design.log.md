@@ -33,3 +33,10 @@ Design thoughts:
 - Observe what people build and combine as evidence of what each role needs (with consent).
 - The embedded draw.io in a web app remains the one unexplored draw.io alternative; a visual model is shared ground for all four roles.  
 Open question: should the sandbox start as an empty canvas, or with a few example objects to change and break?
+
+## 261229d
+Ok, need to refactor the Pigalles, I have some but not done e.g. for 'digitalMaterialTutorial'. Missed that. So that one is stated somewhere, with I and II's at least and then started working on it under the /digitalMaterialTutorial, buth then also Claude built a graphic representation and that should be stated as a new II and III, otherwise it is just built without concious design via the Pigalles.  
+- Also, an idea is actually to take the graphic game board style that Claude designed, and mesh with a web application that can do file actions and emulate some kind of business problem with a domain, etc. just as metadataStudio does. I.e. a graphical representation on user level, their mental model(is it, need to specify criteria for validating that Pigalle way).
+
+## 261230
+Refactored the structure of this project. The main mechanism for driving a design way of working, driving exploration and discovery, is through the 'Pigalles' i.e. the tool for implementing validated learning. Some of these Pigalles became too large containing more than one insight, problem, idea or concept to explore and this is now refactored. This is done via folder 'pigallesDigitalMaterial' that contains sole ideas, insights, assumptions - one file for each one. 

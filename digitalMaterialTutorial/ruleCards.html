@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Material – Rule Cards</title>
+<style>
+  :root{
+    --cream:#F4EBD9; --paper:#FBF6EA; --walnut:#4A2F20; --mustard:#E0A526;
+    --teal:#2A7F82; --orange:#D2582B; --olive:#7A8B3C; --ink:#2B2118;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);
+    font-family:"Futura","Century Gothic","Avenir Next","Trebuchet MS",sans-serif;}
+  header{padding:36px 40px 18px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;
+    border-bottom:6px solid var(--walnut);background:var(--paper)}
+  header h1{margin:0;font-size:2.2rem;letter-spacing:.04em;text-transform:uppercase;color:var(--walnut)}
+  header p{margin:6px 0 0;max-width:560px;line-height:1.45}
+  .logo{display:flex;gap:6px;align-items:center}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;padding:18px 40px;align-items:center}
+  button{font:inherit;cursor:pointer;border:3px solid var(--walnut);background:var(--paper);color:var(--walnut);
+    padding:8px 16px;border-radius:999px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.78rem}
+  button:hover{background:var(--mustard)}
+  button.on{background:var(--walnut);color:var(--paper)}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px;padding:10px 40px 60px}
+
+  .card{--c:var(--teal);background:var(--paper);border:4px solid var(--walnut);border-radius:22px;
+    overflow:hidden;display:flex;flex-direction:column;box-shadow:8px 8px 0 var(--walnut);
+    break-inside:avoid;min-height:520px}
+  .card .top{background:var(--c);height:150px;position:relative;display:flex;align-items:center;justify-content:center;
+    border-bottom:4px solid var(--walnut)}
+  .card .top svg{height:120px;width:auto}
+  .card .num{position:absolute;top:10px;left:14px;width:36px;height:36px;border-radius:50%;background:var(--paper);
+    color:var(--walnut);border:3px solid var(--walnut);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .card .phase{position:absolute;top:14px;right:14px;font-size:.68rem;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;background:var(--walnut);color:var(--paper);padding:4px 10px;border-radius:999px}
+  .card .body{padding:16px 20px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .card h2{margin:0;font-size:1.55rem;text-transform:uppercase;letter-spacing:.05em;color:var(--walnut)}
+  .card .rule{margin:0;font-size:1rem;line-height:1.42}
+  .card .box{border-left:8px solid var(--c);background:var(--cream);padding:8px 12px;font-size:.88rem;line-height:1.38;border-radius:0 10px 10px 0}
+  .card .box b{display:block;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--c);margin-bottom:2px;filter:brightness(.85)}
+  .card .ask{margin-top:auto;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.02rem;
+    border-top:3px dotted var(--walnut);padding-top:10px;color:var(--walnut)}
+  .card.walnut .phase{background:var(--mustard);color:var(--walnut)}
+  .card.tbd{border-style:dashed}
+  .card.tbd .top{background-image:repeating-linear-gradient(45deg,transparent 0 12px,rgba(255,255,255,.18) 12px 24px)}
+  .tag{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--orange)}
+
+  .teal{--c:var(--teal)} .orange{--c:var(--orange)} .mustard{--c:var(--mustard)} .olive{--c:var(--olive)} .walnut{--c:var(--walnut)}
+
+  #draw{display:none;position:fixed;inset:0;background:rgba(74,47,32,.82);z-index:10;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  #draw.show{display:flex}
+  #draw .wrap{max-width:360px;width:100%}
+  #draw .wrap .card{box-shadow:12px 12px 0 var(--mustard)}
+  #draw .hint{color:var(--paper);text-align:center;margin-top:18px;font-size:.85rem;letter-spacing:.06em}
+
+  @media print{
+    body{background:#fff} header,.controls,#draw,.hint{display:none!important}
+    main{grid-template-columns:repeat(3,1fr);gap:10mm;padding:0}
+    .card{box-shadow:none;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .card.hidden{display:none}
+  }
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Digital Material</h1>
+    <p>Rule cards for designing digital products from objects, systems and the stage. Start with a story you know. Take a card, answer its question, put it on the table.</p>
+  </div>
+  <div class="logo" aria-hidden="true">
+    <svg width="190" height="64" viewBox="0 0 190 64">
+      <circle cx="32" cy="32" r="28" fill="#E0A526" stroke="#4A2F20" stroke-width="4"/>
+      <rect x="68" y="6" width="52" height="52" fill="#2A7F82" stroke="#4A2F20" stroke-width="4"/>
+      <path d="M158 4 L186 58 H130 Z" fill="#D2582B" stroke="#4A2F20" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</header>
+
+<div class="controls">
+  <span class="tag">Show</span>
+  <button class="on" data-f="all">All</button>
+  <button data-f="Story">Story</button>
+  <button data-f="Material">Material</button>
+  <button data-f="Play">Play</button>
+  <button data-f="Connect">Connect</button>
+  <button data-f="Later">Coming</button>
+  <span class="spacer"></span>
+  <button id="drawBtn">Draw a card</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<main id="deck"></main>
+<div id="draw"><div class="wrap"><div id="drawn"></div><div class="hint">Click to draw another · Esc to close</div></div></div>
+
+<script>
+// Simple geometric icons in the palette. Each returns an SVG string.
+const P = {c:"#F4EBD9", w:"#4A2F20", m:"#E0A526", t:"#2A7F82", o:"#D2582B", g:"#7A8B3C"};
+const S = (inner)=>`<svg viewBox="0 0 120 120" stroke="${P.w}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${inner}</svg>`;
+const icons = {
+  mimesis:  S(`<circle cx="40" cy="60" r="28" fill="${P.m}"/><circle cx="80" cy="60" r="28" fill="${P.c}" fill-opacity=".85"/><path d="M60 38 A28 28 0 0 1 60 82 A28 28 0 0 1 60 38Z" fill="${P.o}"/>`),
+  domain:   S(`<rect x="10" y="22" width="100" height="76" rx="6" fill="${P.c}"/><circle cx="40" cy="60" r="16" fill="${P.m}"/><rect x="62" y="44" width="32" height="32" fill="${P.o}"/>`),
+  boundary: S(`<circle cx="60" cy="60" r="44" fill="none" stroke-dasharray="10 8"/><circle cx="60" cy="60" r="20" fill="${P.m}"/><rect x="94" y="18" width="18" height="18" fill="${P.c}"/>`),
+  object:   S(`<rect x="30" y="20" width="60" height="80" rx="4" fill="${P.c}"/><circle cx="76" cy="62" r="6" fill="${P.o}"/><rect x="30" y="20" width="12" height="80" fill="${P.m}"/>`),
+  state:    S(`<rect x="14" y="30" width="38" height="60" fill="${P.c}"/><path d="M68 30 L106 42 V100 L68 90Z" fill="${P.m}"/><path d="M56 60 H64" />`),
+  func:     S(`<circle cx="60" cy="60" r="40" fill="${P.c}"/><path d="M45 38 L84 60 L45 82Z" fill="${P.o}"/>`),
+  info:     S(`<rect x="16" y="26" width="88" height="68" rx="6" fill="${P.c}"/><circle cx="42" cy="60" r="10" fill="${P.t}"/><path d="M62 52 H92 M62 68 H84" /><path d="M16 26 L104 94" stroke="${P.o}"/>`),
+  afford:   S(`<path d="M20 90 L60 24 L100 90Z" fill="${P.c}"/><path d="M60 44 V76 M48 62 L60 76 L72 62" stroke="${P.o}" fill="none"/>`),
+  actor:    S(`<circle cx="60" cy="34" r="18" fill="${P.m}"/><path d="M22 104 Q22 62 60 62 Q98 62 98 104Z" fill="${P.c}"/>`),
+  usecase:  S(`<ellipse cx="60" cy="60" rx="46" ry="30" fill="${P.c}"/><circle cx="26" cy="60" r="8" fill="${P.m}"/><path d="M38 60 H80 M70 50 L82 60 L70 70" fill="none" stroke="${P.o}"/><circle cx="94" cy="60" r="8" fill="${P.t}" stroke="${P.w}"/>`),
+  relation: S(`<circle cx="26" cy="60" r="18" fill="${P.m}"/><circle cx="94" cy="60" r="18" fill="${P.c}"/><path d="M44 60 H76" /><path d="M60 40 V80" stroke-dasharray="4 6"/>`),
+  coupling: S(`<rect x="12" y="40" width="40" height="40" fill="${P.m}"/><rect x="52" y="40" width="30" height="40" fill="${P.c}"/><circle cx="106" cy="60" r="10" fill="${P.o}"/><path d="M82 60 H96" stroke-dasharray="3 5"/>`),
+  class_:   S(`<rect x="18" y="14" width="84" height="40" fill="${P.c}"/><rect x="18" y="54" width="84" height="22" fill="${P.m}"/><circle cx="34" cy="98" r="10" fill="${P.o}"/><circle cx="62" cy="98" r="10" fill="${P.o}"/><circle cx="90" cy="98" r="10" fill="${P.o}"/>`),
+  pattern:  S(`<circle cx="60" cy="26" r="16" fill="${P.m}"/><circle cx="26" cy="90" r="16" fill="${P.c}"/><circle cx="94" cy="90" r="16" fill="${P.o}"/><path d="M52 40 L32 76 M68 40 L88 76 M42 90 H78" fill="none"/>`),
+  more:     S(`<circle cx="30" cy="60" r="12" fill="${P.c}"/><circle cx="60" cy="60" r="12" fill="${P.c}"/><circle cx="90" cy="60" r="12" fill="${P.c}"/>`),
+  rules:    S(`<rect x="22" y="14" width="76" height="92" rx="6" fill="${P.c}"/><path d="M36 38 H84 M36 56 H84 M36 74 H64" /><circle cx="84" cy="88" r="12" fill="${P.m}"/>`)
+};
+
+// Content comes from basicTutorial.md. Cards marked tbd are placeholders for sections the tutorial has not written yet.
+const cards = [
+ {t:"How to play", ph:"Story", col:"walnut", ic:"rules",
+  rule:"Pick a story you know: a film scene, a stage play, a journey. Draw cards one by one. For each card, answer its question out loud or on paper, using your story.",
+  ex:"Two tourists step off a bus, cross a square and enter a hotel.",
+  ask:"Which story will you start with?"},
+ {t:"Mimesis", ph:"Story", col:"orange", ic:"mimesis",
+  rule:"When we meet a new situation, we unconsciously build a model of it from things we already know. A model can be a thought, a drawing, a text, or a play we watch.",
+  ex:"A stage play such as Strindberg's 'The Storm' shows a situation; you compare it with what you know and form new meaning.",
+  ask:"What do you already know that resembles this problem?"},
+ {t:"Domain", ph:"Story", col:"teal", ic:"domain",
+  rule:"The domain is the situation or context where the story takes place. Modelling the domain is where everything starts.",
+  ex:"Public transport, the town square and the hotel business are three domains. Each could be a separate digital product.",
+  ask:"Where does your story take place?"},
+ {t:"System boundary", ph:"Story", col:"mustard", ic:"boundary",
+  rule:"Decide what is inside your system and what is outside. The edge may be fuzzy; something outside can still send signals in.",
+  ex:"Hotel system: the hotel is inside. The entrance sensor and the bus timetable may be too.",
+  ask:"What is in, what is out, and what sits on the edge?"},
+
+ {t:"Object", ph:"Material", col:"orange", ic:"object",
+  rule:"An object is an independent thing in the story. Start by only listing them. Do not sort yet.",
+  ex:"Bus, bus stop, square, two people, luggage, lobby, booking system, rooms, cleaning schedule.",
+  ask:"List ten things in your story. Which can stand alone?"},
+ {t:"State", ph:"Material", col:"teal", ic:"state",
+  rule:"An object can be in different states. The state says what is true about it right now.",
+  ex:"A door is open or closed, locked or unlocked. A room is free, booked or being cleaned.",
+  ask:"What different states can your object be in?"},
+ {t:"Function", ph:"Material", col:"mustard", ic:"func",
+  rule:"A function is something an object can do or let others do with it. It often changes the state.",
+  ex:"A door can be opened, closed and locked.",
+  ask:"What can be done with this object?"},
+ {t:"Information", ph:"Material", col:"olive", ic:"info",
+  rule:"Objects carry information. It can change (a state) or be fixed. It can be shown or hidden.",
+  ex:"A bathroom door shows 'occupied'. A keyhole without the key hides it. A sign says 'Push'.",
+  ask:"What does this object know, and who is allowed to see it?"},
+ {t:"Affordance", ph:"Material", col:"orange", ic:"afford",
+  rule:"Good design can make the use obvious without any words. The shape of the thing says how to use it.",
+  ex:"A handle says 'pull'. A flat plate says 'push'.",
+  ask:"Can someone tell how to use it without being told?"},
+
+ {t:"Actor", ph:"Play", col:"teal", ic:"actor",
+  rule:"Without people, a door means nothing. Every system lives among actors with needs.",
+  ex:"A guest wanting privacy. A cleaner needing a room to be free. A receptionist.",
+  ask:"Who is on stage, and what do they want?"},
+ {t:"Use case", ph:"Play", col:"mustard", ic:"usecase",
+  rule:"A use case is a scene: an actor uses objects to reach a goal that gives value. Play it from start to finish.",
+  ex:"A guest arrives, gets the key, opens the door and enters the room.",
+  ask:"What does the actor want, and which objects do they use?"},
+ {t:"Scenario", ph:"Play", col:"orange", ic:"usecase",
+  rule:"A scenario is one particular run of the story. Different scenarios of the same domain test whether your model holds.",
+  ex:"The guest has a booking. Now try: no booking. Now: the room is not clean.",
+  ask:"What happens if the story goes differently?"},
+
+ {t:"Relation", ph:"Connect", col:"olive", ic:"relation",
+  rule:"Relations are the rules between objects. Write each one as a plain sentence.",
+  ex:"A guest cannot enter a room until it is cleaned. A guest cannot stay without a confirmed, paid booking.",
+  ask:"Which sentence starts with 'cannot until'?"},
+ {t:"Coupling", ph:"Connect", col:"teal", ic:"coupling",
+  rule:"Some objects belong tightly together, others only loosely. Tight parts change together; loose parts can be swapped.",
+  ex:"A door is strictly coupled to its hinges and handle, but loosely to a key.",
+  ask:"What breaks if you remove this? What doesn't?"},
+ {t:"Class and object", ph:"Connect", col:"mustard", ic:"class_",
+  rule:"A class is the description of a kind of thing (a term in your domain). An object is one particular thing of that kind in a scenario.",
+  ex:"Class: Room. Objects: room 12, room 14.",
+  ask:"Which words are kinds, and which are particular things?"},
+ {t:"Roles in play (DCI)", ph:"Connect", col:"olive", ic:"pattern", tbd:true,
+  rule:"Data, Context, Interaction: objects take on roles within a scenario. To be written.",
+  ex:"Planned: the guest plays the role 'Arriving guest' in the check-in scene.",
+  ask:"Which role does each object play in this scene?"},
+
+ {t:"Polymorphism and more", ph:"Later", col:"walnut", ic:"more", tbd:true,
+  rule:"Polymorphism, operator overloading, MVC, cohesion and coupling, used to model workflows, touchpoints, governance and organisation. To be written.",
+  ex:"Planned.", ask:"Not yet."},
+ {t:"Architecture framings", ph:"Later", col:"walnut", ic:"more", tbd:true,
+  rule:"Viability, feasibility, and the conceptual, business and software levels. Connects back to theFlipped and the Analog Helpers. To be written.",
+  ex:"Planned.", ask:"Not yet."}
+];
+
+const deck = document.getElementById('deck');
+function cardHTML(c,i){
+  return `<article class="card ${c.col} ${c.tbd?'tbd':''}" data-ph="${c.ph}">
+    <div class="top"><span class="num">${i+1}</span><span class="phase">${c.tbd?'To be written':c.ph}</span>${icons[c.ic]}</div>
+    <div class="body">
+      <h2>${c.t}</h2>
+      <p class="rule">${c.rule}</p>
+      <div class="box"><b>Example</b>${c.ex}</div>
+      <div class="ask">${c.ask}</div>
+    </div></article>`;
+}
+deck.innerHTML = cards.map(cardHTML).join('');
+
+document.querySelectorAll('.controls [data-f]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.controls [data-f]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  const f=b.dataset.f;
+  deck.querySelectorAll('.card').forEach(el=>el.classList.toggle('hidden', f!=='all' && el.dataset.ph!==f));
+});
+document.getElementById('printBtn').onclick=()=>window.print();
+
+const draw=document.getElementById('draw'), drawn=document.getElementById('drawn');
+let bag=[];
+function drawCard(){
+  if(!bag.length) bag=cards.map((c,i)=>i).filter(i=>!cards[i].tbd && i>0).sort(()=>Math.random()-.5);
+  const i=bag.pop(); drawn.innerHTML=cardHTML(cards[i],i);
+}
+document.getElementById('drawBtn').onclick=()=>{drawCard();draw.classList.add('show')};
+draw.onclick=drawCard;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')draw.classList.remove('show')});
+</script>
+</body>
+</html>
